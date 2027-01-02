@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>English Tutorial · XingQiHanTu-Director v1.6.2 Illustrated Guide</title>
+<meta name="description" content="XingQiHanTu-Director v1.6.2 English Tutorial: how to use all five modes, mode presets aligned to the five official workflows, drag & drop upload, character swap advanced workflow, example workflows and troubleshooting.">
+<link rel="stylesheet" href="../tutorial.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="in">
+    <span class="brand">XingQiHanTu-Director</span>
+    <span class="ver">v1.6.2</span>
+    <span class="spacer"></span>
+    <span class="lang">
+      <a href="../zh/index.html">中文教程</a>
+      <a class="cur" href="./index.html">English Tutorial</a>
+    </span>
+  </div>
+</header>
+
+<div class="hero">
+  <div class="card">
+    <span class="badge">English Tutorial</span>
+    <h1>XingQiHanTu-Director v1.6.2 — Illustrated Guide</h1>
+    <p class="lead">One all-in-one ComfyUI node that covers the whole MiniMax H3 pipeline: shot planning → generation → continuation → segmented generation → automatic stitching → decode &amp; output. UNET / CLIP / video VAE / audio VAE loading plus video &amp; audio decoding are built in — pick a mode, plan your shots, hit Run, and the finished clip lands in the downstream “Video Combine” node.</p>
+    <div class="chips">
+      <span class="chip">5 modes: Text / Image / First-Last / Multi-Reference / Character Swap</span>
+      <span class="chip">Per-mode presets identical to the 5 official workflows</span>
+      <span class="chip">Drag &amp; drop upload on every slot</span>
+      <span class="chip p">Character Swap integrates the official advanced workflow</span>
+      <span class="chip p">All 5 modes tested at 10 seconds</span>
+    </div>
+    <div class="callout note" style="margin-top:14px">
+      <b class="t">Note on UI language</b>
+      The node UI is in Chinese. This tutorial quotes the Chinese labels and gives the English meaning in parentheses, e.g. <code>模式</code> (Mode), <code>比例</code> (Aspect), <code>分辨率</code> (Resolution), <code>合并为视频</code> (Video Combine).
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+<nav class="toc">
+  <b>Contents</b>
+  <a href="#s1">1. What's new in v1.6.2</a>
+  <a href="#s2">2. Install &amp; models</a>
+  <a href="#s3">3. Node overview</a>
+  <a href="#s4">4. Every widget explained</a>
+  <a href="#s5">5. How to use the 5 modes</a>
+  <a class="sub" href="#m-text">5.1 Text-to-Video</a>
+  <a class="sub" href="#m-first">5.2 Image-to-Video</a>
+  <a class="sub" href="#m-fl">5.3 First-Last Frame</a>
+  <a class="sub" href="#m-sub">5.4 Multi-Reference</a>
+  <a class="sub" href="#m-rw">5.5 Character Swap</a>
+  <a href="#s6">6. Drag &amp; drop + @ mentions</a>
+  <a href="#s7">7. Preset comparison table</a>
+  <a href="#s8">8. Shots, continuation, segments, preview</a>
+  <a href="#s9">9. The 5 example workflows</a>
+  <a href="#s10">10. Measured results (10 s)</a>
+  <a href="#s11">11. Troubleshooting</a>
+  <a href="#s12">12. Version &amp; license</a>
+</nav>
+
+<main>
+
+<section class="card" id="s1">
+  <h2><span class="n">1</span>What's new in v1.6.2</h2>
+  <div class="callout warn"><b class="t">★ Drop onto a filled slot to replace its material (v1.6.2)</b>
+  In <b>all five modes</b>, when a material slot already holds a file (reference images / videos / audio, shared materials, the Image-to-Video reference image, First / Last frames, the Character Swap source video), just <b>drag a new file straight onto that slot and release to replace the old material</b> — no need to click ✕ first. While hovering, the slot turns green and shows “松开替换” (release to replace); dropping the wrong type shows a message and keeps the old material. Dropping onto an empty slot still adds a new item; click-to-upload, ✕ delete, count limits and the 15-second checks are unchanged.</div>
+  <div class="callout warn"><b class="t">② Character Swap: “替换区间 X 秒 到 Y 秒” (replace range) + “完整视频替换” (whole video) checkbox (v1.6.1)</b>
+  The Character Swap “duration” is now a <b>replace range</b> [X] s to [Y] s plus a <b>完整视频替换</b> checkbox: 0 to 0 or ticking the checkbox replaces the whole source video (both inputs are zeroed and greyed out); 0 to 5 replaces only the first 5 s; 6 to 10 replaces seconds 6–10; output shot length = range length (single run ≤ 15.5 s; split longer videos into segments). The other four modes keep “时长(秒)”. The legacy “起 / 止” (start / end, 0 = auto = shot length) inputs are now folded into the replace range.</div>
+  <div class="callout note"><b class="t">③ All mode parameters aligned with the 5 official workflows; audio-less source no longer errors (v1.6.1)</b>
+  “运行后操作” <code>control_after_generate</code> is <code>randomize</code> everywhere (no longer fixed); the three inline switches (low-VRAM attention / FFN chunks / FFN seq threshold) all default to <b>off</b> (values stay 8 / 8 / 1024); sparse verbose is on for the 4 base workflows and off for Character Swap; attention backend, all block-sparse parameters, Sigma Shift and aspect / resolution switch together with the mode. When the source video has no audio track (e.g. <code>AnimateDiff_00007.mp4</code>), choosing “keep source audio” now falls back to model-generated audio automatically and adds a ⚠ warning to <code>report</code>. Run failures are written to the ComfyUI log as <code>[ERROR] [XingQiHanTu-Director] 运行失败：…</code> and shown in the preview panel.</div>
+  <div class="callout note"><b class="t">④ Mode presets: pick a mode, get that workflow's parameters</b>
+  Change <code>模式</code> (Mode) at the bottom of the node and every parameter is reset instantly to the defaults of that mode's official workflow: the 4 models, 3 LoRA slots with weights (in execution order), steps / CFG / sampler / scheduler / custom sigmas, sparse start, Sigma Shift (video / audio), resolution &amp; aspect, low-VRAM and FFN switches, and the default per-shot duration. <b>Values you edit manually after switching are kept until you switch mode again.</b> When loading an old workflow whose values are still old defaults (never edited), the current mode's preset is applied automatically; workflows you already customized are left untouched.</div>
+  <div class="callout tip"><b class="t">⑤ Drag &amp; drop upload on every material slot (plus drag-to-replace on filled slots)</b>
+  Reference images, reference videos, reference audios, shared reference assets, the image-to-video reference image, the first / last frame images and the character-swap source video all accept dropped files. Hover a slot to see a green highlight, drop to upload; files of the wrong type are rejected with a clear message and never added. Filled slots also accept a drop: drag a new file onto an existing one to replace it (green “松开替换” hint, no need to click ✕ first); empty slots still add new items.</div>
+  <div class="callout warn"><b class="t">⑥ Character Swap integrates the official “Character Swap (controllable duration) Advanced” workflow</b>
+  The source video's own audio track is automatically fed to the model as the reference audio paired with <code>&lt;Video 1&gt;</code> (<code>ref_video_audio_1</code>); the source duration is aligned to the 17k+5 frame grid; the preset uses the advanced-workflow base model <code>minimax_h3_ref2va_viggle_pruned_int8_convrot</code>, <code>beta / euler / 8 steps</code>, <code>Sigma Shift 3/3</code>, <code>BlockSparseAttention(sol-attn)</code>.</div>
+  <p class="pill-line"><span class="pill">All 5 example workflows updated</span><span class="pill">Chinese + English tutorials ship with the repo</span><span class="pill">Old workflows still load as-is</span></p>
+</section>
+
+<section class="card" id="s2">
+  <h2><span class="n">2</span>Install &amp; model preparation</h2>
+  <h3>2.1 Installing the node (pick one)</h3>
+  <table class="compact">
+    <tr><th>Method</th><th>Steps</th></tr>
+    <tr><td>ComfyUI Manager (recommended)</td><td>Manager → Install from Git URL → <code>https://github.com/xingqihantu/XingQiHanTu-Director</code> → restart ComfyUI, hard-refresh the browser with <code>Ctrl + F5</code></td></tr>
+    <tr><td>Comfy Registry (comfy-cli)</td><td><code>comfy node install xingqihantu-director</code></td></tr>
+    <tr><td>Manual</td><td>Place the repo under <code>ComfyUI/custom_nodes/XingQiHanTu-Director/</code> and restart ComfyUI</td></tr>
+  </table>
+  <ul>
+    <li>No extra pip dependencies (only torch / numpy / Pillow / PyAV shipped with ComfyUI).</li>
+    <li>Requires a ComfyUI that includes the official MiniMax H3 nodes (<code>comfy_extras/nodes_minimax_h3.py</code>; tested on ComfyUI 0.50.0).</li>
+    <li>The live-preview panel optionally uses a lightweight decoder at <code>models/vae_approx/taeh3_full.safetensors</code>; if it is missing the preview degrades gracefully and never affects output.</li>
+  </ul>
+
+  <h3>2.2 Where the model files go</h3>
+  <div class="tbl-scroll"><table class="compact">
+    <tr><th>Type</th><th>Folder</th><th>Files used by this version</th></tr>
+    <tr><td>UNET</td><td><code>models/diffusion_models/</code></td><td><code>minimax_h3_fl2va_pruned_int8_convrot</code> (Text / Image / First-Last)<br><code>minimax_h3_ref2va_pruned_int8_convrot</code> (Multi-Reference)<br><code>minimax_h3_ref2va_viggle_pruned_int8_convrot</code> (Character Swap)</td></tr>
+    <tr><td>CLIP</td><td><code>models/text_encoders/</code></td><td><code>qwen3vl_32b_minimax_h3_nvfp4_awq</code></td></tr>
+    <tr><td>Video VAE</td><td><code>models/vae/</code></td><td><code>minimax_h3_video_vae_int8_convrot</code></td></tr>
+    <tr><td>Audio VAE</td><td><code>models/vae/</code></td><td><code>minimax_h3_audio_vae_fp32</code></td></tr>
+    <tr><td>LoRA</td><td><code>models/loras/</code></td><td><code>pika_h3_flex_fl2va_v1_bf16</code> (Text / Image / First-Last)<br><code>pika_h3_flex_ref2va_v1_bf16</code> (Multi-Reference)<br><code>minimaxh3-MysticXXX_去油腻-V4</code> (Text)<br><code>minimax20H3电影质感.K7KT</code> (Image / First-Last)<br><code>minimax_h3Motion_Repair动态修复</code> (Multi-Reference)<br><code>minimax_h3_character_swap_v1.5(角色替换)</code> (Character Swap)<br><code>minimax_h3_ref2v_turbo_8step_v1.0_768p_comfyui_bf16</code> (Character Swap)</td></tr>
+  </table></div>
+  <div class="callout note">File names end in <code>.safetensors</code> on most machines; pick what exists in your dropdowns. The preset matches by keyword, so if a file on your disk has a different name simply choose it once in the dropdown after switching mode.</div>
+</section>
+
+<section class="card" id="s3">
+  <h2><span class="n">3</span>Node overview</h2>
+  <p>XingQiHanTu-Director is a single 980×3012 node with three layers, top to bottom:</p>
+  <table class="compact">
+    <tr><th>Layer</th><th>Content</th><th>Notes</th></tr>
+    <tr><td>Upper half (native widgets)</td><td>4 model dropdowns → seed / steps / CFG / sampler / scheduler / custom sigmas → performance patch chain (attention backend, block-sparse attention × 9 items, 3 inline switches) → Sigma Shift → reference max edge / continuation mode / context frames / seam slack / run mode / cache tag → 3 LoRA slots → Mode</td><td>Choosing a Mode applies that mode's official workflow preset (see §1 and §7)</td></tr>
+    <tr><td>Lower half (studio panel)</td><td>Aspect / resolution, shot card, shot row, prompt box (@ mentions), material upload slots, shared parameters, output spec</td><td>DOM panel; upload slots change with Mode; everything scales with the node</td></tr>
+    <tr><td>Bottom (live preview panel)</td><td>Real-time sampled frames + step x / y + progress bar; freezes when done and shows delivery confirmation</td><td>Preview only shows generation; the clip itself is delivered to “Video Combine”</td></tr>
+  </table>
+  <figure>
+    <a class="shot" href="../../images/overview.png" target="_blank"><img src="../../images/overview.png" alt="XingQiHanTu-Director v1.6.2 full node"></a>
+    <figcaption>Fig. 3-1　The whole node (v1.6.2, Text-to-Video mode, 980×3012). Click the image for full size.</figcaption>
+  </figure>
+  <figure>
+    <a class="shot" href="../../images/params-models.png" target="_blank"><img src="../../images/params-models.png" alt="Top of the node: models and sampling"></a>
+    <figcaption>Fig. 3-2　Top of the node: the 4 built-in models + seed / steps / CFG / sampler / scheduler / custom sigmas (Text-to-Video defaults: 6 steps · euler · simple · pika 6-step table).</figcaption>
+  </figure>
+</section>
+
+<section class="card" id="s4">
+  <h2><span class="n">4</span>Every widget explained</h2>
+  <p>Listed top to bottom. “Mode default” refers to each mode's preset (see the comparison table in §7).</p>
+
+  <h3>4.1 Models (built-in loaders)</h3>
+  <div class="tbl-scroll"><table class="compact">
+    <tr><th>Widget (backend key)</th><th>What it does</th><th>v1.6.2 default / rule</th></tr>
+    <tr><td>UNET name <code>unet_name</code></td><td>UNET from <code>diffusion_models</code>; decides the conditioning pipeline</td><td>Per mode: Text / Image / First-Last = <code>fl2va</code>; Multi-Reference / Character Swap = <code>ref2va</code> (Swap uses the viggle build)</td></tr>
+    <tr><td>CLIP name <code>clip_name</code></td><td>Qwen3-VL text encoder (always loaded as minimax type internally)</td><td>All 5 workflows: <code>qwen3vl_32b_minimax_h3_nvfp4_awq</code></td></tr>
+    <tr><td>Video VAE name <code>video_vae_name</code></td><td>Decodes video latents into 24 fps frames</td><td><code>minimax_h3_video_vae_int8_convrot</code></td></tr>
+    <tr><td>Audio VAE name <code>audio_vae_name</code></td><td>Decodes audio latents into 32 kHz stereo</td><td><code>minimax_h3_audio_vae_fp32</code></td></tr>
+  </table></div>
+
+  <h3>4.2 Sampling</h3>
+  <div class="tbl-scroll"><table class="compact">
+    <tr><th>Widget (backend key)</th><th>What it does</th><th>v1.6.2 default / rule</th></tr>
+    <tr><td>Seed <code>seed</code></td><td>Base noise seed; shot N defaults to seed + N − 1</td><td>Overridable per shot in the shot row “种子(继承)” (Seed (inherit))</td></tr>
+    <tr><td>Control after generate <code>control_after_generate</code></td><td>How the seed changes after each run (fixed / randomize / increment / decrement)</td><td>All 5 official workflows (RandomNoise) use <code>randomize</code>; node presets and new-node defaults are <code>randomize</code> too</td></tr>
+    <tr><td>Steps <code>steps</code></td><td>Denoising steps</td><td>Text / Image / First-Last / Multi-Reference = <b>6</b> (pika fast template); Character Swap = <b>8</b> (turbo 8-step)</td></tr>
+    <tr><td>CFG <code>cfg</code></td><td>Classifier-free guidance strength</td><td>Official default <b>1.0</b> (no guidance)</td></tr>
+    <tr><td>Sampler <code>sampler</code></td><td>Sampling algorithm</td><td>Text / Character Swap = <b>euler</b>; Image / First-Last / Multi-Reference = <b>lcm</b></td></tr>
+    <tr><td>Scheduler <code>scheduler</code></td><td>Noise schedule</td><td>Text / Image / First-Last / Multi-Reference = <b>simple</b>; Character Swap = <b>beta</b></td></tr>
+    <tr><td>Custom sigmas <code>custom_sigmas</code></td><td>Paste a descending sigma table (last value 0) to sample by table; steps = length − 1</td><td>Text / Image / First-Last / Multi-Reference preset: pika 6-step table <code>1.0, 0.972973, 0.923077, 0.8, 0.571429, 0.333333, 0.0</code>; Character Swap preset: <b>empty</b> (auto-generated for 8 steps + beta)</td></tr>
+  </table></div>
+  <div class="callout tip"><b class="t">How “Steps” and “Custom sigmas” interact</b>
+  ① Empty → sigmas generated from steps + scheduler; ② still the default pika 6-step table and steps = 6 → that table is used; ③ still the default table but steps ≠ 6 (e.g. 20) → steps win and sigmas are generated from steps (the log and report state this); ④ any other table you pasted → sampled by that table.<br>To trade speed for quality: just set Steps to 20 — no need to clear sigmas.</div>
+
+  <h3>4.3 Performance patch chain (matches the official workflows' extra attention / sparse / low-VRAM nodes)</h3>
+  <div class="tbl-scroll"><table class="compact">
+    <tr><th>Widget (backend key)</th><th>What it does</th><th>v1.6.2 default</th></tr>
+    <tr><td>Attention backend <code>attention_backend</code></td><td>Dense attention implementation; comfy kitchen attention = INT8 quantized, big speed-up on long sequences; falls back to pytorch attention automatically</td><td><code>comfy kitchen attention</code></td></tr>
+    <tr><td>Sparse attention method <code>sparse_attention</code></td><td>Block-sparse algorithm: <code>sol-attn</code> / <code>spark-attn</code> / <code>sla</code> / <code>vsa</code> / off; long sequences get faster, short ones stay dense automatically</td><td><code>sol-attn</code></td></tr>
+    <tr><td>Sparse tau <code>sparse_tau</code></td><td>sol-attn sparsity threshold (higher = sparser)</td><td><code>1.3</code></td></tr>
+    <tr><td>Sparse keep % <code>sparse_keep</code></td><td>Exact key-block keep ratio per query block for spark-attn / sla / vsa</td><td><code>20.0</code></td></tr>
+    <tr><td>Sparse start <code>sparse_start</code></td><td>Sampling progress at which sparsity starts</td><td>Text / Image / First-Last / Multi-Reference = <b>0.2</b>; Character Swap = <b>0.0</b></td></tr>
+    <tr><td>Sparse end <code>sparse_end</code></td><td>Sampling progress at which sparsity ends</td><td><code>1.0</code></td></tr>
+    <tr><td>Dense block indices <code>sparse_dense_blocks</code></td><td>Transformer blocks kept dense (e.g. <code>0, 1, 47-49</code>)</td><td>empty = none</td></tr>
+    <tr><td>Min sequence length <code>sparse_min_tokens</code></td><td>Stay dense below this token length</td><td><code>12288</code></td></tr>
+    <tr><td>Extra exact tokens <code>sparse_extra_tokens</code></td><td>Extra highest-scoring tokens attended exactly per query block (0 = off)</td><td><code>256</code></td></tr>
+    <tr><td>Sink protection <code>sparse_sink</code></td><td>H3-specific: <code>exact_kv_and_rows</code> keeps text / audio / reference rows exact, protecting the soundtrack</td><td><code>exact_kv_and_rows</code></td></tr>
+    <tr><td>Sparse verbose <code>sparse_verbose</code></td><td>Log per-shape sparsity decisions (debug)</td><td><b>on</b> for the 4 base workflows; <b>off</b> for Character Swap</td></tr>
+    <tr><td>Attention head chunks (+ inline switch) <code>lowvram_heads</code> / <code>lowvram_on</code></td><td>Group attention heads to cut peak VRAM; identical output</td><td>value 8, switch <b>off</b> (the extra node is bypassed in the 4 base workflows and absent from the Character Swap advanced workflow → default off)</td></tr>
+    <tr><td>FFN chunks (+ inline switch) <code>ff_chunks</code> / <code>ff_chunks_on</code></td><td>Chunk SwiGLU by tokens to cut peak VRAM</td><td>value 8, switch <b>off</b> (not enabled in any official workflow)</td></tr>
+    <tr><td>FFN seq threshold (+ inline switch) <code>ff_seq_threshold</code> / <code>ff_seq_on</code></td><td>Enable FFN chunking only above this sequence length</td><td>value 1024, switch <b>off</b> (bypassed in the 4 base workflows, absent from Character Swap → default off)</td></tr>
+  </table></div>
+
+  <h3>4.4 Reference &amp; continuation</h3>
+  <div class="tbl-scroll"><table class="compact">
+    <tr><th>Widget (backend key)</th><th>What it does</th><th>v1.6.2 default</th></tr>
+    <tr><td>Video / audio shift <code>shift_video</code> / <code>shift_audio</code></td><td>Sigma Shift for the video / audio stream</td><td>Text / Image / First-Last / Multi-Reference = <b>12.0 / 3.0</b>; Character Swap = <b>3.0 / 3.0</b></td></tr>
+    <tr><td>Reference max edge <code>ref_edge</code></td><td>Downscale cap for reference images / videos / source video before the model (0 = unlimited)</td><td><code>1024</code></td></tr>
+    <tr><td>Continuation mode <code>continuity</code></td><td><code>anchor</code> Anchor (pins the previous shot's tail frames into this shot — hard lock)<br><code>slack</code> Loose anchor (pins fewer frames by slack)<br><code>smooth</code> Smooth transition (shots generated independently; adjacent shots cross-fade 0.5 s at stitching, video + audio in sync; total duration = sum − 0.5 s × transitions)</td><td><code>anchor</code></td></tr>
+    <tr><td>Context frames <code>context_frames</code></td><td>How many tail frames are borrowed from the previous shot (5 / 22 / 39 / 56)</td><td><code>22</code> (≈ 0.92 s)</td></tr>
+    <tr><td>Seam slack <code>seam_slack</code></td><td>For loose anchor: 0 = pin all, 1 = pin a single frame</td><td><code>0.0</code></td></tr>
+    <tr><td>Run mode <code>run_mode</code></td><td><code>all</code> one-shot whole clip / <code>segment</code> segmented generation (inline in the shot row, synced with the widget)</td><td><code>all</code></td></tr>
+    <tr><td>Cache tag <code>cache_name</code></td><td>Cache in <code>output/xingqi_h3_cache/&lt;tag&gt;_&lt;node id&gt;/</code>; empty = node id only; LoRA list &amp; weights are part of the cache key</td><td>empty</td></tr>
+  </table></div>
+
+  <h3>4.5 The three LoRA slots</h3>
+  <div class="tbl-scroll"><table class="compact">
+    <tr><th>Widget</th><th>Meaning</th></tr>
+    <tr><td>LoRA name 1 / model strength 1 / inline switch <code>lora_on_1</code>, <code>lora_1</code>, <code>lora_w_1</code></td><td>Slot 1, loaded first</td></tr>
+    <tr><td>LoRA name 2 / model strength 2 / inline switch <code>lora_on_2</code>, <code>lora_2</code>, <code>lora_w_2</code></td><td>Slot 2, chained after slot 1</td></tr>
+    <tr><td>LoRA name 3 / model strength 3 / inline switch <code>lora_on_3</code>, <code>lora_3</code>, <code>lora_w_3</code></td><td>Slot 3 (preset: off)</td></tr>
+  </table></div>
+  <p>Chained top to bottom: presets fill the two LoRAs into slot 1 and slot 2, slot 3 stays off (<code>none</code> ×1.0). Slots are independent — turning one off affects only itself; strength 0 = no effect, negative values invert. The switch sits at the end of the “LoRA名称 N” row and never covers the model name.</p>
+
+  <h3>4.6 Mode</h3>
+  <p><code>mode</code> sits at the very bottom of the widgets, right above the panel, with 5 choices: <code>text_only ｜ 文生视频</code> (Text-to-Video), <code>first_frame ｜ 图生视频</code> (Image-to-Video), <code>first_last ｜ 首尾帧视频</code> (First-Last Frame), <code>subject_ref ｜ 多参视频</code> (Multi-Reference), <code>subject_video_rewrite ｜ 角色替换</code> (Character Swap).</p>
+  <div class="callout warn"><b class="t">Preset rule (v1.6.2)</b>
+  Switching mode resets every parameter to that mode's official workflow defaults. Manual edits made afterwards stay until you switch mode again. When loading old workflows: values still equal to old defaults (never edited) are replaced by the current mode's preset automatically; previously customized workflows are preserved. A freshly created node starts with the Text-to-Video workflow defaults.</div>
+</section>
+
+<section class="card" id="s5">
+  <h2><span class="n">5</span>How to use the 5 modes</h2>
+  <p>Each section gives a one-line positioning, the parameters the mode applies automatically, a screenshot of its panel with step-by-step instructions, and a real output frame. The 5 example workflows (§9) are already configured for their modes.</p>
+
+  <!-- 5.1 -->
+  <h3 id="m-text" style="scroll-margin-top:70px">5.1 Text-to-Video <span class="mono">text_only</span></h3>
+  <p><b>In one line:</b> write a prompt and get a talking / sounding clip — no image, video or audio input needed.</p>
+  <div class="kv">
+    <div class="box"><b>UNET</b><code>minimax_h3_fl2va_pruned_int8_convrot</code></div>
+    <div class="box"><b>LoRA (chain order)</b><code>pika_h3_flex_fl2va_v1_bf16 ×0.75</code> → <code>minimaxh3-MysticXXX_去油腻-V4 ×0.75</code></div>
+    <div class="box"><b>Sampling</b>6 steps · CFG 1.0 · euler · simple · pika 6-step table · sparse start 0.2 · Shift 12 / 3</div>
+    <div class="box"><b>Aspect · default length</b>16:9 widescreen · 0.8 (1216×672) · 10 s</div>
+  </div>
+  <figure>
+    <a class="shot" href="../../images/params-text_only.png" target="_blank"><img src="../../images/params-text_only.png" alt="Text-to-Video lower parameter area"></a>
+    <figcaption>Fig. 5-1a　Lower parameter area in Text-to-Video mode (sparse patches / switches / Shift / continuation / LoRA slots / Mode).</figcaption>
+  </figure>
+  <figure>
+    <a class="shot" href="../../images/panel-text_only.png" target="_blank"><img src="../../images/panel-text_only.png" alt="Text-to-Video panel"></a>
+    <figcaption>Fig. 5-1b　Text-to-Video panel: no material slots — only the shot card, prompt box and output spec.</figcaption>
+  </figure>
+  <h4>How to use</h4>
+  <ol>
+    <li>Make sure <code>模式</code> is <code>text_only ｜ 文生视频</code> (the default for a new node — parameters are already the Text preset).</li>
+    <li>Check the panel toolbar: <code>比例</code> (aspect) <code>16:9 ｜ 宽屏</code>, <code>分辨率</code> (resolution) <code>0.8 ｜ 1216×672</code>.</li>
+    <li>Select shot 1 and write the scene: subject, action, environment, lighting, camera movement — you can also describe sound. Chinese or English both work (official examples are English).</li>
+    <li>For more shots click <code>＋新镜头</code> (New shot) → write shot 2's prompt → tick <code>接续上一镜</code> (Continue previous shot) if continuity is needed, and pick the <code>镜头接续方式</code> (Continuation mode): Anchor / Loose anchor / Smooth transition.</li>
+    <li>Click <b>Run</b> in ComfyUI. When finished, the clip is delivered to the downstream <code>合并为视频</code> (Video Combine) node for direct preview, and the panel footer shows the output file name.</li>
+  </ol>
+  <figure>
+    <a class="shot" href="../../images/result-text.png" target="_blank"><img src="../../images/result-text.png" alt="Text-to-Video output frame"></a>
+    <figcaption>Fig. 5-1c　A frame from the measured Text-to-Video output (1216×672; prompt: a red lantern swaying on a wooden porch, soft morning light, realistic cinematic footage).</figcaption>
+  </figure>
+
+  <!-- 5.2 -->
+  <h3 id="m-first" style="scroll-margin-top:70px">5.2 Image-to-Video <span class="mono">first_frame</span></h3>
+  <p><b>In one line:</b> one reference image (a single image) + a prompt — the video starts from that image and plays forward. Perfect for animating illustrations / photos and keeping a face consistent.</p>
+  <div class="kv">
+    <div class="box"><b>UNET</b><code>minimax_h3_fl2va_pruned_int8_convrot</code></div>
+    <div class="box"><b>LoRA (chain order)</b><code>pika_h3_flex_fl2va_v1_bf16 ×1.0</code> → <code>minimax20H3电影质感.K7KT ×0.75</code></div>
+    <div class="box"><b>Sampling</b>6 steps · CFG 1.0 · lcm · simple · pika 6-step table · sparse start 0.2 · Shift 12 / 3</div>
+    <div class="box"><b>Aspect · default length</b>16:9 widescreen · 0.4 (864×480) · 5 s</div>
+  </div>
+  <figure>
+    <a class="shot" href="../../images/params-first_frame.png" target="_blank"><img src="../../images/params-first_frame.png" alt="Image-to-Video lower parameter area"></a>
+    <figcaption>Fig. 5-2a　Lower parameter area in Image-to-Video mode (sparse patches / switches / Shift / continuation / LoRA slots / Mode).</figcaption>
+  </figure>
+  <figure>
+    <a class="shot" href="../../images/panel-first_frame.png" target="_blank"><img src="../../images/panel-first_frame.png" alt="Image-to-Video panel"></a>
+    <figcaption>Fig. 5-2b　Image-to-Video panel: a single large <code>参考图</code> (reference image) slot — exactly one image, no reference-video / audio slots.</figcaption>
+  </figure>
+  <h4>How to use</h4>
+  <ol>
+    <li>Set <code>模式</code> to <code>first_frame ｜ 图生视频</code>; parameters become the Image-to-Video workflow preset.</li>
+    <li>Upload the image in shot 1's <code>参考图</code> slot: click the slot or drop the image onto it (it turns green while hovering). The example workflow already points to <code>input/xingqi_h3/test_first.jpg</code>.</li>
+    <li>In the prompt, refer to the image as <code>&lt;Picture 1&gt;</code> and describe action and camera. Type <code>@</code> in the prompt box to pick the uploaded image and insert <code>&lt;Picture 1&gt;</code> automatically.</li>
+    <li>Check aspect / resolution in the toolbar, keep the default 5 s, click Run; the clip arrives in <code>合并为视频</code>.</li>
+  </ol>
+  <figure>
+    <a class="shot" href="../../images/result-first-frame.png" target="_blank"><img src="../../images/result-first-frame.png" alt="Image-to-Video output frames"></a>
+    <figcaption>Fig. 5-2c　Frames from the measured Image-to-Video output: the first frame matches the uploaded image, then the lantern sway grows stronger and the camera pushes in.</figcaption>
+  </figure>
+  <div class="callout tip">Two valid UNET choices: the preset uses <code>fl2va</code> (keyframe pipeline, <code>&lt;Picture 1&gt;</code> is the first frame); switching UNET to <code>ref2va</code> also works — it then takes the reference pipeline (single reference image as <code>ref_image_1</code>, pinned to frame 0 with AddGuide). Shots with a reference image cannot tick “Continue previous shot”. The reference image's aspect doesn't matter: output strictly follows the chosen aspect / resolution (the image is stretched to fill the canvas).</div>
+
+  <!-- 5.3 -->
+  <h3 id="m-fl" style="scroll-margin-top:70px">5.3 First-Last Frame <span class="mono">first_last</span></h3>
+  <p><b>In one line:</b> give a first frame and / or a last frame — first only animates forward from it, last only converges to it, both start at the first frame and end matching the last.</p>
+  <div class="kv">
+    <div class="box"><b>UNET</b><code>minimax_h3_fl2va_pruned_int8_convrot</code></div>
+    <div class="box"><b>LoRA (chain order)</b><code>pika_h3_flex_fl2va_v1_bf16 ×0.75</code> → <code>minimax20H3电影质感.K7KT ×0.75</code></div>
+    <div class="box"><b>Sampling</b>6 steps · CFG 1.0 · lcm · simple · pika 6-step table · sparse start 0.2 · Shift 12 / 3</div>
+    <div class="box"><b>Aspect · default length</b>16:9 widescreen · 0.4 (864×480) · 5 s</div>
+  </div>
+  <figure>
+    <a class="shot" href="../../images/params-first_last.png" target="_blank"><img src="../../images/params-first_last.png" alt="First-Last Frame lower parameter area"></a>
+    <figcaption>Fig. 5-3a　Lower parameter area in First-Last Frame mode (sparse patches / switches / Shift / continuation / LoRA slots / Mode).</figcaption>
+  </figure>
+  <figure>
+    <a class="shot" href="../../images/panel-first_last.png" target="_blank"><img src="../../images/panel-first_last.png" alt="First-Last Frame panel"></a>
+    <figcaption>Fig. 5-3b　First-Last panel: two 118×118 slots, <code>首帧图</code> (first frame) and <code>尾帧图</code> (last frame); one or both may be uploaded.</figcaption>
+  </figure>
+  <h4>How to use</h4>
+  <ol>
+    <li>Set <code>模式</code> to <code>first_last ｜ 首尾帧视频</code>.</li>
+    <li>Upload <code>首帧图</code> / <code>尾帧图</code> by clicking or dropping images (example: <code>input/xingqi_h3/test_first.jpg</code> and <code>test_last.jpg</code>).</li>
+    <li>Refer to them in the prompt as <code>&lt;Picture 1&gt;</code> (first) and <code>&lt;Picture 2&gt;</code> (last); if only a last frame is uploaded it becomes <code>&lt;Picture 1&gt;</code>.</li>
+    <li>Check aspect / resolution, keep 5 s, click Run.</li>
+  </ol>
+  <figure>
+    <a class="shot" href="../../images/result-first-last.png" target="_blank"><img src="../../images/result-first-last.png" alt="First-Last Frame output frames"></a>
+    <figcaption>Fig. 5-3c　Frames from the measured First-Last output: the opening matches the first frame and the tail converges to the last frame.</figcaption>
+  </figure>
+
+  <!-- 5.4 -->
+  <h3 id="m-sub" style="scroll-margin-top:70px">5.4 Multi-Reference <span class="mono">subject_ref</span></h3>
+  <p><b>In one line:</b> feed reference images (characters / props / scenes) together with reference videos and audio — fix a character's look, set the style, borrow motion and voice; ideal for consistent multi-shot storytelling.</p>
+  <div class="kv">
+    <div class="box"><b>UNET</b><code>minimax_h3_ref2va_pruned_int8_convrot</code></div>
+    <div class="box"><b>LoRA (chain order)</b><code>pika_h3_flex_ref2va_v1_bf16 ×1.0</code> → <code>minimax_h3Motion_Repair动态修复 ×0.2</code></div>
+    <div class="box"><b>Sampling</b>6 steps · CFG 1.0 · lcm · simple · pika 6-step table · sparse start 0.2 · Shift 12 / 3</div>
+    <div class="box"><b>Aspect · default length</b>9:16 portrait · 0.4 (portrait output 480×864) · 5 s</div>
+  </div>
+  <figure>
+    <a class="shot" href="../../images/params-subject_ref.png" target="_blank"><img src="../../images/params-subject_ref.png" alt="Multi-Reference lower parameter area"></a>
+    <figcaption>Fig. 5-4a　Lower parameter area in Multi-Reference mode (sparse patches / switches / Shift / continuation / LoRA slots / Mode).</figcaption>
+  </figure>
+  <figure>
+    <a class="shot" href="../../images/panel-subject_ref.png" target="_blank"><img src="../../images/panel-subject_ref.png" alt="Multi-Reference panel"></a>
+    <figcaption>Fig. 5-4b　Multi-Reference panel: 9 reference-image slots, 3 reference-video slots (≤15 s each), 3 reference-audio slots (≤15 s each); all accept click and drag &amp; drop.</figcaption>
+  </figure>
+  <h4>How to use</h4>
+  <ol>
+    <li>Set <code>模式</code> to <code>subject_ref ｜ 多参视频</code>.</li>
+    <li>Upload reference images — the example puts <code>input/合欢宗女弟子1.png</code> in <code>公共参数 → 公共参考图</code> (shared reference image) as <code>&lt;Picture 1&gt;</code>. Add reference videos (<code>&lt;Video 1&gt;</code>…) and audios (<code>&lt;Audio 1&gt;</code>…) when needed.</li>
+    <li>Reference them as <code>&lt;Picture 1&gt;</code> / <code>&lt;Video 1&gt;</code> / <code>&lt;Audio 1&gt;</code>. The six-part prompt structure is recommended: <code>subject_definitions</code> / <code>summary</code> / <code>retention_analysis</code> / <code>detailed_description</code> / <code>overall_soundscape</code> / <code>non_diegetic_music</code>.</li>
+    <li>Check aspect / resolution, keep 5 s, click Run.</li>
+  </ol>
+  <figure>
+    <a class="shot" href="../../images/result-subject-ref.png" target="_blank"><img src="../../images/result-subject-ref.png" alt="Multi-Reference output frames"></a>
+    <figcaption>Fig. 5-4c　Frames from the measured Multi-Reference output: the character matches the shared reference image (hair, outfit, face).</figcaption>
+  </figure>
+  <div class="callout tip">Multi-Reference requires <code>ref2va</code>; every reference video / audio must be ≤ 15 s (longer files are rejected). <code>参考图上限缩放</code> (reference image scale) in Shared parameters: <code>match</code> = match canvas pixel budget (fast), <code>max</code> = 2048 short edge (most faithful, slower).</div>
+
+  <!-- 5.5 -->
+  <h3 id="m-rw" style="scroll-margin-top:70px">5.5 Character Swap <span class="mono">subject_video_rewrite</span></h3>
+  <p><b>In one line:</b> keep the source video's camera, motion and rhythm while replacing the person in it with the character from a reference image. This version integrates the official “Character Swap (controllable duration) Advanced” workflow.</p>
+  <div class="kv">
+    <div class="box"><b>UNET</b><code>minimax_h3_ref2va_viggle_pruned_int8_convrot</code></div>
+    <div class="box"><b>LoRA (chain order)</b><code>minimax_h3_character_swap_v1.5(角色替换) ×1.0</code> → <code>minimax_h3_ref2v_turbo_8step_v1.0_768p_comfyui_bf16 ×0.91</code></div>
+    <div class="box"><b>Sampling</b>8 steps · CFG 1.0 · euler · beta · custom sigmas empty · sparse start 0.0 · Shift 3 / 3</div>
+    <div class="box"><b>Aspect · output length</b>9:16 portrait · 0.8 (portrait output 672×1216) · output length = replace-range length (shot-row “替换区间 X 秒 到 Y 秒” / “完整视频替换”, single run ≤ 15.5 s; frames aligned to the 17k+5 grid)</div>
+  </div>
+  <figure>
+    <a class="shot" href="../../images/params-subject_video_rewrite.png" target="_blank"><img src="../../images/params-subject_video_rewrite.png" alt="Character Swap lower parameter area"></a>
+    <figcaption>Fig. 5-5a　Lower parameter area in Character Swap mode (sparse patches / switches / Shift / continuation / LoRA slots / Mode).</figcaption>
+  </figure>
+  <figure>
+    <a class="shot" href="../../images/panel-subject_video_rewrite.png" target="_blank"><img src="../../images/panel-subject_video_rewrite.png" alt="Character Swap panel"></a>
+    <figcaption>Fig. 5-5b　Character Swap panel: shot-row “☐ 完整视频替换” checkbox and “替换区间 [0.3] 秒 到 [4.3] 秒” range + source-video slot (occupies <code>&lt;Video 1&gt;</code>, sound policy on the right) + 9 reference-image slots + 3 reference-audio slots.</figcaption>
+  </figure>
+  <h4>How the source video and its audio are handled</h4>
+  <ul>
+    <li><b>Source video</b> (required) occupies <code>&lt;Video 1&gt;</code>: click the slot or drop a video on it; the right side only holds the sound policy. Which part to replace is decided by the shot-row <b>replace range</b> “替换区间 [X] 秒 到 [Y] 秒” and the “完整视频替换” checkbox: <b>0 to 0 or ticked checkbox = replace the whole source video</b> (both inputs are zeroed and greyed out); <b>0 to 5 = only the first 5 s; 6 to 10 = only seconds 6–10</b>; output length = range length (single run ≤ 15.5 s; longer spans show a red warning to split into X-to-Y segments).</li>
+    <li><b>The source video's own audio</b> is automatically fed to the model as the reference audio paired with <code>&lt;Video 1&gt;</code> (<code>ref_video_audio_1</code>) — matching the official advanced workflow's LoadVideo.audio → Set_视频音频 → ReferenceToVideo.ref_video_audio, so lip-sync and performance follow the original voice and rhythm. If the source has no audio it is skipped silently and generation still succeeds.</li>
+    <li><b>Sound policy</b> only decides the output soundtrack: <code>模型生成声音</code> (model-generated sound) / <code>保留源视频原声</code> (keep source audio — output uses the source clip's audio) / <code>静音</code> (mute). If the source video has no audio track (e.g. <code>AnimateDiff_00007.mp4</code>), “keep source audio” no longer errors: it falls back to model-generated audio and adds a ⚠ warning to <code>report</code>.</li>
+    <li><b>Duration alignment:</b> the source is aligned to H3's 17k+5 frame grid (equivalent to the official MathExpression <code>max(5, round(a*24)) + (5 − (max(5, round(a*24)) % 17)) % 17</code>).</li>
+  </ul>
+  <h4>How to use</h4>
+  <ol>
+    <li>Set <code>模式</code> to <code>subject_video_rewrite ｜ 角色替换</code>; parameters become the Character Swap advanced-workflow preset.</li>
+    <li>Upload the source video in <code>源视频</code> (example: <code>input/xingqi_h3/src_test.mp4</code>, shot-row replace range 0.3 s to 4.3 s — replaces only that part, 4 s output — sound = keep source audio; tick “完整视频替换” to replace the whole video).</li>
+    <li>Upload the target character into <code>参考图</code> (example: shared reference image <code>input/合欢宗女弟子1.png</code> → <code>&lt;Picture 1&gt;</code>).</li>
+    <li>Write the prompt with <code>&lt;Video 1&gt;</code> for the source and <code>&lt;Picture 1&gt;</code> for the character, using the official six-part structure:</li>
+  </ol>
+<pre><code>subject_definitions: &lt;Subject 1&gt; is the young woman in &lt;Picture 1&gt;: ...
+summary: Keep the ... actions and camera of &lt;Video 1&gt;, replace ... with &lt;Subject 1&gt; ...
+retention_analysis: &lt;Picture 1&gt; fully preserved; ...
+detailed_description: [Shot 1] 00:00.000-00:04.000: &lt;Subject 1&gt; performs ... same camera angle and timing ...
+overall_soundscape: ...
+non_diegetic_music: ...</code></pre>
+  <ol start="5">
+    <li>Check aspect / resolution (example 9:16 ｜ 0.8 → 672×1216); output length = replace-range length (4 s in the example); click Run.</li>
+  </ol>
+  <figure>
+    <a class="shot" href="../../images/role-replace-compare.png" target="_blank"><img src="../../images/role-replace-compare.png" alt="Character Swap comparison: source video (top) vs Director output (bottom)"></a>
+    <figcaption>Fig. 5-5c　Measured Character Swap comparison (10 s, 672×1216): top row = source video <code>AnimateDiff_00008-audio.mp4</code> (woman in red); bottom row = Director output — the character is replaced by the purple-haired, purple-robed figure with matching camera, pose and scene.</figcaption>
+  </figure>
+  <div class="callout warn"><b class="t">Three practical tips for Character Swap</b>
+  ① Write the prompt in the official six-part structure — much better blending than a one-liner (a short prompt still swaps, but tends to ghost / half-transparent blends).<br>② Keep the LoRA order: <code>character_swap_v1.5</code> first, <code>ref2v_turbo_8step</code> second (the preset already does this).<br>③ Keep the replace range ≤ 15.5 s (range length = output shot length); set it on the shot row via “完整视频替换” or “替换区间 X 秒 到 Y 秒”; the sound policy sits on the right of the source-video slot.</div>
+</section>
+
+<section class="card" id="s6">
+  <h2><span class="n">6</span>Drag &amp; drop upload and <code>@</code> mentions</h2>
+  <p>Since v1.6.2 every material slot accepts <b>click-to-upload</b> and <b>drag &amp; drop</b>: drag a file from your computer onto the slot — it turns green to show it accepts the drop — and release to upload and add it to the list. <b>If the slot already holds a material, drag the new file onto it and release to replace the old material directly — no need to click ✕ first</b>; the slot turns green and shows “松开替换” (release to replace), and dropping the wrong type shows a message while keeping the old material. Empty slots still add new items.</p>
+  <figure>
+    <a class="shot" href="../../images/drag-hover.png" target="_blank"><img src="../../images/drag-hover.png" alt="Drag hover highlight"></a>
+    <figcaption>Fig. 6-1　In Character Swap mode, dragging a new image straight onto the already-filled shared reference-image slot (合欢宗女弟子1.png): the slot turns green and shows “松开替换” (release to replace); releasing replaces the old image without clicking ✕ first. The hint above the prompt box lists the 2 available items: <code>&lt;Picture 1&gt;</code> reference 1 · 合欢宗女弟子1.png, <code>&lt;Video 1&gt;</code> source video · src_test.mp4.</figcaption>
+  </figure>
+  <div class="tbl-scroll"><table class="compact">
+    <tr><th>Slot</th><th>Where it appears</th><th>Limit</th><th>@ tag</th></tr>
+    <tr><td>Reference image (per shot)</td><td>Image-to-Video (1) / Multi-Reference (9) / Character Swap (9)</td><td>1 for Image-to-Video; 9 total otherwise</td><td><code>&lt;Picture N&gt;</code></td></tr>
+    <tr><td>Shared reference image / video / audio</td><td>Shared parameters (collapsible)</td><td>Images 9 / videos 3 / audios 3 (counted with shots)</td><td>same tags; applies to all shots</td></tr>
+    <tr><td>Reference video</td><td>Multi-Reference (3 slots)</td><td>3 total, ≤15 s each</td><td><code>&lt;Video N&gt;</code></td></tr>
+    <tr><td>Reference audio</td><td>Multi-Reference / Character Swap (3 slots)</td><td>3 total, ≤15 s each</td><td><code>&lt;Audio N&gt;</code></td></tr>
+    <tr><td>Reference image</td><td>Image-to-Video (1 large slot)</td><td>1</td><td><code>&lt;Picture 1&gt;</code></td></tr>
+    <tr><td>First frame / Last frame</td><td>First-Last Frame (2 large slots)</td><td>1 each; either alone is fine</td><td>first <code>&lt;Picture 1&gt;</code>, last <code>&lt;Picture 2&gt;</code></td></tr>
+    <tr><td>Source video</td><td>Character Swap (1 large slot + sound policy; replace range lives on the shot row)</td><td>replace range ≤15.5 s (0 to 0 / whole-video checkbox = whole source)</td><td><code>&lt;Video 1&gt;</code></td></tr>
+  </table></div>
+  <ul>
+    <li><b>Hover feedback:</b> an empty slot gets a green outline while a file is dragged over it; a filled slot turns green and shows “松开替换” (release to replace); leaving the slot clears it.</li>
+    <li><b>Drag-to-replace on filled slots:</b> drop a new file onto a slot that already has material to replace it in place (shared references, per-shot references, Image-to-Video / First-Last frames, Character Swap source video) with no need to delete first; wrong types show a message and keep the old material. Replacing the source video resets the replace range to 0 to 0 (whole video).</li>
+    <li><b>Type checks:</b> dropping audio on an image slot (or an image on a video slot) pops a clear message and the file is not added.</li>
+    <li><b>Limits and duration:</b> exceeding count limits or dropping videos / audios longer than 15 s is rejected with a message (the backend also trims long reference audio to the first 15 s).</li>
+    <li><b>Browser protection:</b> anywhere inside the panel the browser's default “open file” behaviour is prevented, so an accidental drop on empty panel space never navigates away.</li>
+    <li><b>File names:</b> slots and the <code>@</code> popup show your real file names (Chinese names supported); uploading the same name again replaces the old file.</li>
+    <li><b>@ mentions:</b> type <code>@</code> in the prompt box to list uploaded materials of the current mode (“tag + file name”); <code>↑↓</code> to move, <code>Enter</code> / <code>Tab</code> to confirm, <code>Esc</code> to close; selecting inserts <code>&lt;Picture N&gt;</code> / <code>&lt;Video N&gt;</code> / <code>&lt;Audio N&gt;</code>.</li>
+  </ul>
+</section>
+
+<section class="card" id="s7">
+  <h2><span class="n">7</span>Mode preset comparison table</h2>
+  <p>Switching <code>模式</code> applies the row below (identical to the 5 official workflows). CLIP is always <code>qwen3vl_32b_minimax_h3_nvfp4_awq</code>, video VAE <code>minimax_h3_video_vae_int8_convrot</code>, audio VAE <code>minimax_h3_audio_vae_fp32</code>; the low-VRAM attention / FFN chunks / FFN seq threshold switches are all off (values stay 8 / 8 / 1024), “运行后操作” is <code>randomize</code>; sparse verbose is on for the 4 base modes and off for Character Swap; all modes share attention backend <code>comfy kitchen attention</code>, sparse <code>sol-attn</code> (tau 1.3, keep 20.0, end 1.0, min tokens 12288, extra tokens 256, sink <code>exact_kv_and_rows</code>).</p>
+  <div class="tbl-scroll"><table class="compact">
+    <tr><th>Mode</th><th>UNET</th><th>LoRA 1 → LoRA 2</th><th>Sampling</th><th>Sparse start · Shift</th><th>Aspect · default length</th></tr>
+    <tr><td><code>text_only</code><br>Text-to-Video</td><td><code>fl2va_pruned_int8_convrot</code></td><td><code>pika_h3_flex_fl2va_v1_bf16</code> ×0.75 → <code>MysticXXX_去油腻-V4</code> ×0.75</td><td>6 steps · euler · simple · pika 6-step table</td><td>0.2 · 12 / 3</td><td>16:9 · 0.8 (1216×672) · 10 s</td></tr>
+    <tr><td><code>first_frame</code><br>Image-to-Video</td><td><code>fl2va_pruned_int8_convrot</code></td><td><code>pika_h3_flex_fl2va_v1_bf16</code> ×1.0 → <code>minimax20H3电影质感.K7KT</code> ×0.75</td><td>6 steps · lcm · simple · pika 6-step table</td><td>0.2 · 12 / 3</td><td>16:9 · 0.4 (864×480) · 5 s</td></tr>
+    <tr><td><code>first_last</code><br>First-Last Frame</td><td><code>fl2va_pruned_int8_convrot</code></td><td><code>pika_h3_flex_fl2va_v1_bf16</code> ×0.75 → <code>minimax20H3电影质感.K7KT</code> ×0.75</td><td>6 steps · lcm · simple · pika 6-step table</td><td>0.2 · 12 / 3</td><td>16:9 · 0.4 (864×480) · 5 s</td></tr>
+    <tr><td><code>subject_ref</code><br>Multi-Reference</td><td><code>ref2va_pruned_int8_convrot</code></td><td><code>pika_h3_flex_ref2va_v1_bf16</code> ×1.0 → <code>minimax_h3Motion_Repair动态修复</code> ×0.2</td><td>6 steps · lcm · simple · pika 6-step table</td><td>0.2 · 12 / 3</td><td>9:16 · 0.4 (480×864) · 5 s</td></tr>
+    <tr><td><code>subject_video_rewrite</code><br>Character Swap</td><td><code>ref2va_viggle_pruned_int8_convrot</code></td><td><code>character_swap_v1.5(角色替换)</code> ×1.0 → <code>ref2v_turbo_8step_v1.0_768p_comfyui_bf16</code> ×0.91</td><td>8 steps · euler · beta · sigmas empty</td><td>0.0 · 3 / 3</td><td>9:16 · 0.8 (672×1216) · 5 s</td></tr>
+  </table></div>
+  <div class="callout note"><b class="t">Switch &amp; override rules</b>
+  ① Switching mode applies the whole preset; ② manual edits after switching are kept until you switch mode again; ③ loading old workflows: values still at old defaults (never edited) → the current mode's preset applies; already customized → untouched; ④ changing aspect / resolution only changes the frame size, nothing else.</div>
+</section>
+
+<section class="card" id="s8">
+  <h2><span class="n">8</span>Shots, continuation, segmented generation, cache and live preview</h2>
+  <h3>8.1 Shots and duration</h3>
+  <ul>
+    <li>Toolbar: 8 aspect ratios and 14 resolution tiers (0.2 – 2.0); output strictly follows the chosen size.</li>
+    <li>Per-shot duration 0.2 – 15 s; anything above 15 snaps to 15. Total = sum of shots (minus 0.5 s × transitions in Smooth mode).</li>
+    <li><b>Character Swap</b> does not use “时长(秒)”: the shot row shows “完整视频替换” + “替换区间 X 秒 到 Y 秒” instead (0 to 0 or ticked = whole source video, single run ≤ 15.5 s; 0 to 5 = first 5 s; 6 to 10 = seconds 6–10; output length = range length).</li>
+    <li>Shot row “种子(继承)” (seed inherit): −1 inherits seed + N − 1 from above; enter a number to pin that shot's seed.</li>
+    <li>Toolbar buttons: <code>＋新镜头</code> New shot / Duplicate / ← / → / Delete / Import plan / Export plan. The shot card shows index, duration, prompt excerpt and mode.</li>
+  </ul>
+  <h3>8.2 Continuation and smooth transitions</h3>
+  <div class="tbl-scroll"><table class="compact">
+    <tr><th>Continuation mode</th><th>Behaviour</th></tr>
+    <tr><td><code>anchor</code> Anchor</td><td>Pins the previous shot's last <code>context_frames</code> frames (default 22 ≈ 0.92 s) into this shot — hard seam lock; best for continuous action in one scene</td></tr>
+    <tr><td><code>slack</code> Loose anchor</td><td>Pins fewer frames according to <code>seam_slack</code> (0 = pin all, 1 = pin a single frame); looser seam</td></tr>
+    <tr><td><code>smooth</code> Smooth transition</td><td>Shots are generated independently; at stitching, adjacent shots cross-fade 0.5 s (video + audio in sync, done on frame tensors, no ffmpeg); total = sum − 0.5 s × transitions</td></tr>
+  </table></div>
+  <h3>8.3 One-shot vs segmented generation</h3>
+  <ul>
+    <li><b>One-shot (<code>all</code>)</b>: one Run generates and stitches all shots; fastest when VRAM is plentiful.</li>
+    <li><b>Segmented (<code>segment</code>)</b>: one Run queues the shots one by one (one progress bar per shot); after each shot smart VRAM management keeps the models loaded when more than 8 GB is free (next shot starts almost instantly) and unloads them when memory is tight; cached shots are reused, missing ones generated; the final shot stitches everything and delivers the finished clip to “Video Combine” — earlier shots never trigger downstream. Recommended for 8 GB cards or many shots.</li>
+  </ul>
+  <h3>8.4 Cache</h3>
+  <p>Segmented results are cached in <code>output/xingqi_h3_cache/&lt;cache_name&gt;_&lt;node id&gt;/</code>. LoRA list &amp; weights, prompt and materials are part of the cache key, so edited settings never reuse stale cache. To force a re-run change <code>cache_name</code> or delete the folder.</p>
+  <h3>8.5 Live preview panel</h3>
+  <figure>
+    <a class="shot" href="../../images/preview.png" target="_blank"><img src="../../images/preview.png" alt="Live preview panel"></a>
+    <figcaption>Fig. 8-1　The live preview panel at the very bottom of the node (idle). During generation it streams sampled frames and progress; when done it freezes and shows the delivery confirmation.</figcaption>
+  </figure>
+  <ul>
+    <li>During sampling, each step's predicted clean latent is decoded by a lightweight decoder (<code>models/vae_approx/taeh3_full.safetensors</code>, ~130 MB VRAM peak, ~0.1–0.2 s per step) and shown live with step x / y and a progress bar; the preview follows the Steps widget exactly.</li>
+    <li>The preview only shows the process: it freezes at the end of each shot / the run, and the finished clip is delivered from <code>images / audio</code> to “Video Combine”.</li>
+  </ul>
+  <h3>8.6 Output wiring (only 4 wires needed)</h3>
+  <table class="compact">
+    <tr><th>Director output</th><th>Connect to</th><th>Notes</th></tr>
+    <tr><td><code>images</code></td><td>Video Combine (VHS_VideoCombine).images</td><td>Finished frame sequence, native 24 fps</td></tr>
+    <tr><td><code>audio</code></td><td>Video Combine.audio</td><td>32 kHz stereo</td></tr>
+    <tr><td><code>frame_total</code></td><td>any INT display node (optional)</td><td>Total frames</td></tr>
+    <tr><td><code>report</code></td><td>Preview Any / text node (optional)</td><td>Chinese run report: LoRA slot status &amp; matched keys, steps note, continuation / transition notes, output file name</td></tr>
+  </table>
+  <p>Set Video Combine's <code>frame_rate</code> to <code>24</code>, <code>format</code> to <code>video/h264-mp4</code>, enable <code>save_output</code> (clips land in <code>output/xq_director/</code>). No UNET / CLIP / VAE loader or VAE Decode nodes are needed.</p>
+</section>
+
+<section class="card" id="s9">
+  <h2><span class="n">9</span>The 5 example workflows (<code>example_workflows/</code>)</h2>
+  <p>One UI-format workflow per mode, each with a complete <code>注释</code> (Note) node on the left describing every widget and how to use that mode (v1.6.2 text).</p>
+  <div class="tbl-scroll"><table class="compact">
+    <tr><th>File</th><th>Mode</th><th>Shots / default length</th><th>Materials (copy to <code>input/</code>)</th><th>Seed</th></tr>
+    <tr><td><code>星启瀚途Director-文生视频.json</code></td><td><code>text_only</code></td><td>1 shot × 10 s</td><td>none</td><td>1101</td></tr>
+    <tr><td><code>星启瀚途Director-图生视频.json</code></td><td><code>first_frame</code></td><td>1 shot × 5 s</td><td><code>xingqi_h3/test_first.jpg</code></td><td>1102</td></tr>
+    <tr><td><code>星启瀚途Director-首尾帧视频.json</code></td><td><code>first_last</code></td><td>1 shot × 5 s</td><td><code>xingqi_h3/test_first.jpg</code> + <code>test_last.jpg</code></td><td>1103</td></tr>
+    <tr><td><code>星启瀚途Director-多参视频.json</code></td><td><code>subject_ref</code></td><td>1 shot × 5 s</td><td><code>合欢宗女弟子1.png</code></td><td>1104</td></tr>
+    <tr><td><code>星启瀚途Director-角色替换.json</code></td><td><code>subject_video_rewrite</code></td><td>1 shot × 4 s (replace range 0.3–4.3 s, keep source audio)</td><td><code>xingqi_h3/src_test.mp4</code> + <code>合欢宗女弟子1.png</code></td><td>1105</td></tr>
+  </table></div>
+  <h4>How to use (3 steps)</h4>
+  <ol>
+    <li>Copy <code>example_workflows/assets/</code> into <code>ComfyUI/input/</code> (<code>assets/xingqi_h3/…</code> → <code>input/xingqi_h3/…</code>, <code>assets/合欢宗女弟子1.png</code> → <code>input/合欢宗女弟子1.png</code>).</li>
+    <li>Drag the JSON onto the ComfyUI canvas; if a model is missing, pick the matching file in the model / LoRA dropdowns.</li>
+    <li>Click Run. The finished clip appears in the “Video Combine” node.</li>
+  </ol>
+</section>
+
+<section class="card" id="s10">
+  <h2><span class="n">10</span>Measured results (v1.6.2, all at 10 seconds)</h2>
+  <p>Environment: RTX 4080 32 GB · ComfyUI 0.50.0 · real MiniMax H3 weights. Each of the five modes was run with shot duration set to 10 s; every clip was visible in the “Video Combine” node and written to disk.</p>
+  <div class="tbl-scroll"><table class="compact">
+    <tr><th>Mode</th><th>Output</th><th>Frames / duration</th><th>Audio</th><th>Time</th><th>Result</th></tr>
+    <tr><td>Text-to-Video</td><td>1216×672</td><td>240 frames / 10.00 s</td><td>32 kHz stereo</td><td>196.4 s</td><td>Red-lantern porch scene matches the prompt; both LoRAs matched (208/208 and 104/104 keys)</td></tr>
+    <tr><td>Image-to-Video</td><td>864×480</td><td>240 frames / 10.00 s</td><td>32 kHz stereo</td><td>200.7 s</td><td>First frame matches the reference image; lantern sways, camera pushes in</td></tr>
+    <tr><td>First-Last Frame</td><td>864×480</td><td>240 frames / 10.00 s</td><td>32 kHz stereo</td><td>106.0 s</td><td>Opens on the first frame, converges to the last frame</td></tr>
+    <tr><td>Multi-Reference</td><td>480×864</td><td>240 frames / 10.00 s</td><td>32 kHz stereo</td><td>153.6 s</td><td>Character matches the shared reference image</td></tr>
+    <tr><td>Character Swap (workflow scene)</td><td>672×1216</td><td>240 frames / 10.00 s</td><td>32 kHz stereo</td><td>576.2 s</td><td>Source character replaced; camera and motion preserved</td></tr>
+    <tr><td>Character Swap (official advanced scene: six-part prompt + <code>AnimateDiff_00008-audio.mp4</code> + <code>合欢宗女弟子2.png</code>)</td><td>672×1216</td><td>240 frames / 10.00 s</td><td>32 kHz stereo</td><td>581.7 s</td><td>Woman in red fully replaced by the purple-haired figure; camera / pose / scene consistent; reference audio track active (Fig. 5-5c)</td></tr>
+    <tr><td>Character Swap (v1.6.2, audio-less source <code>AnimateDiff_00007.mp4</code>, replace range 0 to 4 s, sound = keep source audio)</td><td>672×1216</td><td>96 frames / 4.00 s</td><td>32 kHz stereo (model-generated fallback)</td><td>182.7 s</td><td>No error; ⚠ fallback warning in report; clip delivered to “Video Combine”</td></tr>
+  </table></div>
+</section>
+
+<section class="card" id="s11">
+  <h2><span class="n">11</span>Troubleshooting</h2>
+  <div class="tbl-scroll"><table class="compact">
+    <tr><th>Symptom</th><th>Fix</th></tr>
+    <tr><td>Node missing / UI looks old</td><td>Confirm the repo is under <code>custom_nodes/XingQiHanTu-Director/</code>, restart ComfyUI, hard-refresh with <code>Ctrl + F5</code></td></tr>
+    <tr><td><code>clip input is invalid</code> or garbled output</td><td>Make sure <code>clip_name</code> is the Qwen3-VL text encoder for H3 (it is loaded as minimax type internally)</td></tr>
+    <tr><td>Multi-Reference / Character Swap wrong or errors</td><td><code>unet_name</code> must be <code>ref2va</code> (viggle build for Character Swap); switching mode sets it automatically</td></tr>
+    <tr><td>Report says “no LoRA loaded”</td><td>Check “LoRA 槽位状态” on the report's first line: slot switch off, model <code>none</code> or weight 0 all mean no load; slots are independent</td></tr>
+    <tr><td>LoRA mismatch / no matching weight keys</td><td>The LoRA doesn't match the UNET family (e.g. Character Swap LoRA needs the <code>ref2va</code> base); switching mode configures the right pair</td></tr>
+    <tr><td>Out of memory / stuck on multi-shot runs</td><td>Switch <code>生成方式</code> (Run mode) to <code>分段生成</code> (Segmented) or lower the resolution tier</td></tr>
+    <tr><td>Changed model / LoRA but result is stale</td><td>Change <code>cache_name</code> or delete <code>output/xingqi_h3_cache/&lt;tag&gt;_&lt;node id&gt;/</code></td></tr>
+    <tr><td>Clip doesn't show in “Video Combine”</td><td>Confirm <code>images</code> / <code>audio</code> are wired to Video Combine and <code>frame_rate</code> = 24; the panel footer prints the delivery confirmation and file name</td></tr>
+    <tr><td>“Video Combine” blank during segmented runs</td><td>Fixed in v1.5.5 (the output is dispatched to VHS manually and registered in the execution store); if it persists, hard-refresh and run again</td></tr>
+    <tr><td>Character Swap blends poorly (ghost / no swap)</td><td>Use the official six-part prompt; verify the LoRA order is character_swap → turbo_8step; keep the replace range ≤ 15.5 s</td></tr>
+    <tr><td>Character Swap fails on export / “no audio track in file” with “keep source audio”</td><td>Fixed in v1.6.2: audio-less source videos fall back to model-generated audio automatically (⚠ warning in report) instead of failing; you can also set the sound policy to “模型生成声音”</td></tr>
+    <tr><td>Run failed but the reason is unclear / nothing in the log panel</td><td>Since v1.6.2 the reason is always logged as <code>[ERROR] [XingQiHanTu-Director] 运行失败：…</code> in the ComfyUI log and shown in red in the node preview panel</td></tr>
+    <tr><td>Uploaded material not added</td><td>Read the popup: wrong type, count limit exceeded, or video / audio longer than 15 s are all rejected</td></tr>
+  </table></div>
+</section>
+
+<section class="card" id="s12">
+  <h2><span class="n">12</span>Version &amp; license</h2>
+  <ul>
+    <li>Plugin version: <b>v1.6.2</b> (<code>pyproject.toml</code>). Comfy Registry node id: <code>xingqihantu-director</code>.</li>
+    <li>Plugin code is MIT licensed (see <code>LICENSE</code>); MiniMax H3 model weights follow their own community license which the plugin license does not cover.</li>
+    <li>All screenshots in this tutorial (<code>docs/images/*.png</code>) were captured from v1.6.2 and ship with the repository; the “中文教程” and “English Tutorial” pages mirror each other.</li>
+    <li>Repository: <a href="https://github.com/xingqihantu/XingQiHanTu-Director">github.com/xingqihantu/XingQiHanTu-Director</a></li>
+  </ul>
+</section>
+
+</main>
+</div>
+
+<footer>XingQiHanTu-Director v1.6.2 · English Tutorial · <a href="../zh/index.html">中文教程</a> · <a href="../../index.html">Tutorial home</a></footer>
+</body>
+</html>

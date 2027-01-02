@@ -1,0 +1,2 @@
+# XingQiHanTu-Director needs no extra pip packages beyond what ComfyUI
+# already ships: torch, numpy, Pillow, PyAV (av).  Everything else is optional.

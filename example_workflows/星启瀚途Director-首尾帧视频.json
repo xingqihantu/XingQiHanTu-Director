@@ -1,0 +1,857 @@
+{
+  "id": "f1371c54-14f0-4a53-bd9e-5a37e574ac25",
+  "revision": 0,
+  "last_node_id": 4,
+  "last_link_id": 3,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "Note",
+      "pos": [
+        40,
+        40
+      ],
+      "size": [
+        460,
+        2350
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "properties": {},
+      "inputs": [],
+      "outputs": [],
+      "title": "注释｜首尾帧视频（first_last）· v1.6.2",
+      "widgets_values": [
+        "【首尾帧视频 · first_last｜v1.6.2 图文注释】\n\n■ v1.6.2 更新：素材窗口已有素材时可直接拖放替换\n· 所有模式的素材窗口（参考图 / 参考视频 / 参考音频 / 公共参考素材 / 图生视频参考图 / 首尾帧首·尾帧图 / 角色替换源视频）里如果已有素材，把电脑里的新素材直接拖到该窗口上松开即可替换原素材，不需要先点右上角 ✕ 删除。\n· 拖拽悬停时窗口绿色高亮并显示「松开替换」；拖入的类型与窗口不符（例如把音频拖到图片窗口）会弹出提示，原素材保持不变。\n· 空窗口拖入仍是新增素材；点击窗口选择文件、✕ 删除、数量上限与 15 秒时长校验等原有行为全部保持不变。\n\n■ 一、这个模式做什么\n给定首帧和 / 或尾帧，让画面从首帧演到尾帧：只传首帧就从它往后演，只传尾帧就朝它收束，两张都传就是首帧出发、末段贴合尾帧。\n（参数对齐：星启瀚途 MiniMax H3 首尾帧视频工作流）\n\n■ 二、本模式默认参数（= 节点切到「first_last ｜ 首尾帧视频」时自动套用的官方工作流参数；本工作流已按此设置）\n· UNET：minimax_h3_fl2va_pruned_int8_convrot.safetensors\n· CLIP：qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors（内置以 minimax 类型加载）\n· 视频 VAE：minimax_h3_video_vae_int8_convrot.safetensors\n· 音频 VAE：minimax_h3_audio_vae_fp32.safetensors\n· LoRA 1：启用，模型 pika_h3_flex_fl2va_v1_bf16.safetensors，模型强度 0.75\n· LoRA 2：启用，模型 minimax20H3电影质感.K7KT.safetensors，模型强度 0.75\n· LoRA 3：关闭（none ×1）\n· 采样：步数 6 · CFG 1.0 · 采样器 lcm · 调度器 simple\n· 自定义 sigmas 值：1.0, 0.972973, 0.923077, 0.8, 0.571429, 0.333333, 0.0（pika 6 步快表）\n· 稀疏：sol-attn · tau 1.3 · 起始位置 0.2 · 最小序列 12288 · 额外精确 token 256 · 条件保护 exact_kv_and_rows · 稀疏日志 开\n· 运行后操作（control_after_generate）：randomize（5 套官方工作流统一 randomize）\n· 开关：低显存注意力 已关闭 · FFN 分块 已关闭 · FFN 序列阈值 已关闭（官方工作流均未启用，默认全关）\n· 偏移：视频 12.0 / 音频 3.0\n· 画幅：16:9 ｜ 宽屏 · 分辨率 0.4 ｜ 864×480 · 参考素材最长边 1024\n· 本工作流镜头：1 镜 5 秒（120 帧 @24fps），随机种 1103\n\n■ 三、参数控件逐项说明（按节点从上到下）\n【模型】\n· UNET名称（unet_name）：选 diffusion_models 里的 UNET 模型。首尾帧视频用 fl2va（MiniMaxH3ImageToVideo 关键帧条件）。本工作流：minimax_h3_fl2va_pruned_int8_convrot.safetensors。\n· CLIP名称（clip_name）：Qwen3-VL 文本编码器（节点内部固定以 minimax 类型加载）。5 套官方工作流统一为 qwen3vl_32b_minimax_h3_nvfp4_awq。\n· 视频vae名称（video_vae_name）：文件名带 video_vae 的视频 VAE，把视频潜空间解码成画面帧序列（24fps）。\n· 音频vae名称（audio_vae_name）：文件名带 audio_vae 的音频 VAE，解码成 32kHz 立体声音轨。\n【采样】\n· 随机种（seed）：噪波基础种子，第 N 镜默认用「种子 + N − 1」，也可在镜头行用「种子(继承)」单独覆盖。本工作流：1103。\n· 运行后操作（control_after_generate）：生成后种子如何变化（randomize 每次运行后随机换种 / fixed 固定 / increment 递增 / decrement 递减）。5 套官方工作流（RandomNoise）统一为 randomize；本工作流：randomize。\n· 步数（steps）：降噪步数，本模式默认 6 步（pika 6 步快模；角色替换为官方 turbo 8 步）。修改步数后：若「自定义sigmas值」仍是默认 6 步表，节点会以步数为准自动生成 sigma（见下条）。\n· CFG（cfg）：无分类器引导强度，官方 1.0（不做引导）。\n· 采样器（sampler）：本模式默认 lcm（文生 / 角色替换 = euler；图生 / 首尾帧 / 多参 = lcm）。\n· 调度器（scheduler）：本模式默认 simple（文生 / 图生 / 首尾帧 / 多参 = simple；角色替换 = beta）。\n· 自定义sigmas值（custom_sigmas）：直接粘贴一串递减噪声表（末位 0）即按表采样，步数 = 表长 − 1。规则：① 留空 → 按「步数 + 调度器」自动生成；② 仍是默认 pika 6 步表（1.0, 0.972973, 0.923077, 0.8, 0.571429, 0.333333, 0.0）且步数 = 6 → 用这张表；③ 仍是默认表但步数 ≠ 6 → 以「步数」为准自动生成；④ 自己改过的其它 sigma 表 → 按表采样。角色替换模式预设为留空（8 步 beta 自动生成）。\n【性能补丁链（对应官方工作流外挂的注意力 / 稀疏 / 低显存节点）】\n· 注意力后端（attention_backend）：comfy kitchen attention（INT8 稠密注意力，长序列提速明显；不可用自动回退 pytorch attention）。\n· 稀疏注意力方法（sparse_attention）：sol-attn（官方默认；可选 spark-attn / sla / vsa / 关闭）。块稀疏注意力，长序列提速、短序列自动保持稠密。\n· 稀疏阈值 tau（sparse_tau）：sol-attn 的稀疏阈值，越大越稀疏，官方 1.3。\n· 稀疏保留百分比（sparse_keep）：spark-attn / sla / vsa 每查询块精确保留的关键块比例，官方 20.0。\n· 稀疏起始位置（sparse_start）：开始启用稀疏的采样进度，本模式 0.2（前 20% 采样保持稠密）。\n· 稀疏结束位置（sparse_end）：1.0（稀疏持续到采样末尾）。\n· 稠密块编号（sparse_dense_blocks）：始终保持稠密的 Transformer 块编号（如 0, 1, 47-49），留空 = 无。\n· 最小序列长度（sparse_min_tokens）：序列低于该长度时保持稠密，官方 12288。\n· 额外精确token数（sparse_extra_tokens）：每个查询块额外精确注意的高分 token 数，官方 256（0 = 关闭）。\n· 条件保护 sink（sparse_sink）：exact_kv_and_rows（官方默认：文本 / 音频 / 参考行全部精确注意，保住音轨）。\n· 稀疏日志（sparse_verbose）：已开启，记录每个注意力形状是否启用稀疏（4 套基础工作流 BlockSparseAttention 为开启；角色替换进阶版为关闭）。\n· 注意力头分组（lowvram_heads + 行尾开关 lowvram_on）：按头分组降峰值显存，输出与不启用完全一致；数值 8 来自官方模板（MiniMaxLowVRAMAttention head_chunks），但 4 套基础工作流里该节点被旁路、角色替换进阶版没有该节点 → 开关默认关闭。本模式：开关「已关闭」。\n· FFN 分块数（ff_chunks + 行尾开关 ff_chunks_on）：SwiGLU 前向按 token 分块降峰值显存；数值 8 来自官方模板（MiniMaxChunkFeedForward chunks），官方工作流均未启用 → 默认关闭。本模式：开关「已关闭」。\n· FFN 序列阈值（ff_seq_threshold + 行尾开关 ff_seq_on）：序列超过阈值（1024）才启用 FFN 分块；官方 5 套工作流均未启用（4 套为旁路、角色替换进阶版没有该节点）→ 默认关闭。本模式：开关「已关闭」。\n· 视频偏移（shift_video）/ 音频偏移（shift_audio）：Sigma Shift，本模式 12.0 / 3.0（4 套基础工作流不加 SigmaShift 节点，模型自带 sampling_settings shift 12 / audio_shift 3，与官方一致）。\n【参考与续拍】\n· 参考素材最长边（ref_edge）：参考图 / 参考视频 / 源视频送进模型前先缩到该边长以内（1024；0 = 不限）。\n· 镜头接续方式（continuity）：锚定续拍（把上一镜末段钉进本镜，接缝硬锁定，默认）/ 松锚重织（按松弛度减少钉住的帧，更自由）/ 自然过渡（镜头照常独立生成，拼接时相邻镜头交叉淡化 0.5 秒，视频与音频同步过渡，成片总时长 = 各镜之和 − 0.5 秒 × 过渡处数）。\n· 上下文帧数（context_frames）：接续时从上一镜末尾借多少帧（5 / 22 / 39 / 56，22 帧 ≈ 0.92 秒）。\n· 接缝松弛度（seam_slack）：松锚重织时少钉多少帧（0 = 钉满，1 = 只钉 1 帧）；仅「松锚重织」生效。\n· 缓存目录标签（cache_name）：缓存放 output/xingqi_h3_cache/<标签>_<节点id>/，留空只用节点 id；LoRA 列表与权重已计入缓存键。\n【LoRA 槽位（按从上到下顺序串联加载）】\n· 槽位 1（lora_on_1 / lora_1 / lora_w_1）：启用，模型 pika_h3_flex_fl2va_v1_bf16.safetensors，模型强度 0.75。\n· 槽位 2（lora_on_2 / lora_2 / lora_w_2）：启用，模型 minimax20H3电影质感.K7KT.safetensors，模型强度 0.75。\n· 槽位 3（lora_on_3 / lora_3 / lora_w_3）：关闭（none ×1）。三个槽位互相独立：关掉某个槽位只影响它自己；强度 0 = 不生效，负值可反向。开关位于「LoRA名称 N」行尾。\n【模式】\n· 模式（mode）：5 选 1（text_only 文生视频 / first_frame 图生视频 / first_last 首尾帧视频 / subject_ref 多参视频 / subject_video_rewrite 角色替换）。\n★ v1.6.2 预设规则：切换模式 → 节点全部参数自动重置成该模式对应官方工作流的默认值（4 个模型、3 个 LoRA 槽位与强度、步数 / CFG / 采样器 / 调度器 / 自定义 sigmas、稀疏起始、Sigma Shift、分辨率与比例、开关、默认单镜时长）；切换后你手动改过的参数，在再次切换模式之前保持不变；导入旧工作流时，若参数仍是旧版默认值会自动套用当前模式预设，已手改过的工作流原样保留。\n\n■ 四、织影台面板（节点下方，随「模式」变化）与素材窗口\n· 顶栏：比例（aspect）· 分辨率（resolution）直接选；新镜头 / 复制 / ← / → / 删除 / 导入计划 / 导出计划。\n· 镜头卡：显示镜号、时长、提示词摘要与模式；点击切换当前编辑的镜头。\n· 镜头行：第 N 镜 · 文生视频 / 图生视频 / 首尾帧视频 / 多参视频显示「时长(秒)」（0.2–15 秒，超过 15 自动跳 15；本模式默认 5.0 秒）；角色替换模式改为「完整视频替换」勾选 +「替换区间 [X] 秒 到 [Y] 秒」（勾选完整视频替换或填 0 到 0 = 整段源视频，0 到 5 = 只替换前 5 秒，6 到 10 = 只替换第 6~10 秒，成片时长 = 区间长度）·「种子(继承)」-1 = 继承上方 seed + N − 1 ·「接续上一镜」勾选后顺延上一镜画面继续生成 ·「生成方式」一次性生成整片 / 分段生成（与节点控件 run_mode 同步）。\n· 提示词框：写这一镜的提示词；输入 @ 弹出当前模式已上传的素材（显示标签 + 文件名），↑↓ 选择、Enter / Tab 确认，自动插入 <Picture N> / <Video N> / <Audio N>。\n· 公共参数（折叠栏）：公共提示词（拼在每镜提示词之前）+ 公共参考图 / 公共参考视频（多参视频）/ 公共参考音频 + 参考图上限缩放（match 匹配画布像素量，快；max 2048 短边，最像但慢）。\n· 面板底部：成片规格（宽×高 · 比例 · 24fps 原生帧序列 · 总时长 / 总帧数）与生成方式说明。\n· 实时预览面板（节点最底部）：只显示生成过程——采样每一步的中间画面实时播放（轻量解码器，约 0.1~0.2 秒 / 步、峰值约 130MB 显存），并显示第 x / y 步与进度条；生成结束画面停住，成片只从 images / audio 输出到下游「合并为视频」。\n· 输出接口：images →「合并为视频」(VHS_VideoCombine).images；audio →「合并为视频」.audio；frame_total（总帧数 INT）；report（中文运行报告，接「预览任意」查看）。帧率在「合并为视频」的 frame_rate 设置（建议 24，H3 原生 24fps）；「合并为视频」自带保存输出，不需要再接保存视频节点。\n· 分段生成（run_mode = segment）：点一次运行自动按镜头逐镜排队（每镜一条独立进度条）→ 每镜结束智能显存管理（剩余显存 > 8GB 保留模型直接复用，不足才卸载归还显存）→ 最后一镜完成后自动拼接全部镜头，只有最后一镜把完整成片送进「合并为视频」；已缓存镜头自动复用、未缓存镜头自动补齐。\n【本模式素材窗口】\n· 镜头里「首帧图」「尾帧图」两个 118×118 大窗口：可只传一张（首帧或尾帧），也可两张都传。\n· 上传：点窗口选择文件，或把图片直接拖到窗口上松开（拖拽悬停时窗口绿色高亮）。\n· 首帧图 / 尾帧图已有素材时，可直接把新图片拖到该窗口上松开替换（悬停显示绿色「松开替换」，无需先点 ✕ 删除）；类型不符会提示且原图不变。\n· 提示词里 @ 引用：首帧图 = <Picture 1>，尾帧图 = <Picture 2>（只传尾帧时它是 <Picture 1>）。\n· 上传的图按画布尺寸自动缩放 / 裁切铺满。\n\n■ 五、使用方法（本工作流）\n1. 在节点最下方「模式」确认是 first_last ｜ 首尾帧视频（本工作流已选好，参数自动等于首尾帧视频工作流预设）。\n2. 第 1 镜「首帧图」「尾帧图」上传：本工作流已指向 input/xingqi_h3/test_first.jpg 与 test_last.jpg（也可只传其中一张；已有图时直接把新图拖到对应图上即可替换）。\n3. 提示词里用 <Picture 1> 指首帧图、<Picture 2> 指尾帧图（本工作流提示词已写好）。\n4. 面板顶栏确认比例 / 分辨率（本工作流 16:9 ｜ 864×480），时长默认 5 秒。\n5. 点「运行」，成片输出到下游「合并为视频」节点。本工作流：1 镜 5 秒（120 帧 @24fps），随机种 1103；实测成片 240 帧 / 10.00 秒（把时长改成 10 秒跑通）。\n\n■ 六、要点与常见问题\n· 只传首帧 → 从首帧往后演；只传尾帧 → 朝尾帧收束；两张都传 → 首帧出发、末段贴合尾帧。\n· 参考图比例随意：成片严格按所选比例 / 分辨率输出。\n· 生成结果与预期不符时先看「report」运行报告：LoRA 槽位状态与命中键数、步数说明、接续 / 过渡说明、成片输出文件名都在里面。\n· 进不去节点 / 参数错位：重启 ComfyUI 后浏览器 Ctrl + F5 强制刷新；旧工作流可直接载入，未手改的旧默认参数会自动套用当前模式预设。\n· 完整图文教程（中文教程 / English Tutorial，含各模式实拍截图）：仓库 docs/tutorials/zh/index.html 与 docs/tutorials/en/index.html。"
+      ],
+      "widgets_values_named": {
+        "text": "【首尾帧视频 · first_last｜v1.6.2 图文注释】\n\n■ v1.6.2 更新：素材窗口已有素材时可直接拖放替换\n· 所有模式的素材窗口（参考图 / 参考视频 / 参考音频 / 公共参考素材 / 图生视频参考图 / 首尾帧首·尾帧图 / 角色替换源视频）里如果已有素材，把电脑里的新素材直接拖到该窗口上松开即可替换原素材，不需要先点右上角 ✕ 删除。\n· 拖拽悬停时窗口绿色高亮并显示「松开替换」；拖入的类型与窗口不符（例如把音频拖到图片窗口）会弹出提示，原素材保持不变。\n· 空窗口拖入仍是新增素材；点击窗口选择文件、✕ 删除、数量上限与 15 秒时长校验等原有行为全部保持不变。\n\n■ 一、这个模式做什么\n给定首帧和 / 或尾帧，让画面从首帧演到尾帧：只传首帧就从它往后演，只传尾帧就朝它收束，两张都传就是首帧出发、末段贴合尾帧。\n（参数对齐：星启瀚途 MiniMax H3 首尾帧视频工作流）\n\n■ 二、本模式默认参数（= 节点切到「first_last ｜ 首尾帧视频」时自动套用的官方工作流参数；本工作流已按此设置）\n· UNET：minimax_h3_fl2va_pruned_int8_convrot.safetensors\n· CLIP：qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors（内置以 minimax 类型加载）\n· 视频 VAE：minimax_h3_video_vae_int8_convrot.safetensors\n· 音频 VAE：minimax_h3_audio_vae_fp32.safetensors\n· LoRA 1：启用，模型 pika_h3_flex_fl2va_v1_bf16.safetensors，模型强度 0.75\n· LoRA 2：启用，模型 minimax20H3电影质感.K7KT.safetensors，模型强度 0.75\n· LoRA 3：关闭（none ×1）\n· 采样：步数 6 · CFG 1.0 · 采样器 lcm · 调度器 simple\n· 自定义 sigmas 值：1.0, 0.972973, 0.923077, 0.8, 0.571429, 0.333333, 0.0（pika 6 步快表）\n· 稀疏：sol-attn · tau 1.3 · 起始位置 0.2 · 最小序列 12288 · 额外精确 token 256 · 条件保护 exact_kv_and_rows · 稀疏日志 开\n· 运行后操作（control_after_generate）：randomize（5 套官方工作流统一 randomize）\n· 开关：低显存注意力 已关闭 · FFN 分块 已关闭 · FFN 序列阈值 已关闭（官方工作流均未启用，默认全关）\n· 偏移：视频 12.0 / 音频 3.0\n· 画幅：16:9 ｜ 宽屏 · 分辨率 0.4 ｜ 864×480 · 参考素材最长边 1024\n· 本工作流镜头：1 镜 5 秒（120 帧 @24fps），随机种 1103\n\n■ 三、参数控件逐项说明（按节点从上到下）\n【模型】\n· UNET名称（unet_name）：选 diffusion_models 里的 UNET 模型。首尾帧视频用 fl2va（MiniMaxH3ImageToVideo 关键帧条件）。本工作流：minimax_h3_fl2va_pruned_int8_convrot.safetensors。\n· CLIP名称（clip_name）：Qwen3-VL 文本编码器（节点内部固定以 minimax 类型加载）。5 套官方工作流统一为 qwen3vl_32b_minimax_h3_nvfp4_awq。\n· 视频vae名称（video_vae_name）：文件名带 video_vae 的视频 VAE，把视频潜空间解码成画面帧序列（24fps）。\n· 音频vae名称（audio_vae_name）：文件名带 audio_vae 的音频 VAE，解码成 32kHz 立体声音轨。\n【采样】\n· 随机种（seed）：噪波基础种子，第 N 镜默认用「种子 + N − 1」，也可在镜头行用「种子(继承)」单独覆盖。本工作流：1103。\n· 运行后操作（control_after_generate）：生成后种子如何变化（randomize 每次运行后随机换种 / fixed 固定 / increment 递增 / decrement 递减）。5 套官方工作流（RandomNoise）统一为 randomize；本工作流：randomize。\n· 步数（steps）：降噪步数，本模式默认 6 步（pika 6 步快模；角色替换为官方 turbo 8 步）。修改步数后：若「自定义sigmas值」仍是默认 6 步表，节点会以步数为准自动生成 sigma（见下条）。\n· CFG（cfg）：无分类器引导强度，官方 1.0（不做引导）。\n· 采样器（sampler）：本模式默认 lcm（文生 / 角色替换 = euler；图生 / 首尾帧 / 多参 = lcm）。\n· 调度器（scheduler）：本模式默认 simple（文生 / 图生 / 首尾帧 / 多参 = simple；角色替换 = beta）。\n· 自定义sigmas值（custom_sigmas）：直接粘贴一串递减噪声表（末位 0）即按表采样，步数 = 表长 − 1。规则：① 留空 → 按「步数 + 调度器」自动生成；② 仍是默认 pika 6 步表（1.0, 0.972973, 0.923077, 0.8, 0.571429, 0.333333, 0.0）且步数 = 6 → 用这张表；③ 仍是默认表但步数 ≠ 6 → 以「步数」为准自动生成；④ 自己改过的其它 sigma 表 → 按表采样。角色替换模式预设为留空（8 步 beta 自动生成）。\n【性能补丁链（对应官方工作流外挂的注意力 / 稀疏 / 低显存节点）】\n· 注意力后端（attention_backend）：comfy kitchen attention（INT8 稠密注意力，长序列提速明显；不可用自动回退 pytorch attention）。\n· 稀疏注意力方法（sparse_attention）：sol-attn（官方默认；可选 spark-attn / sla / vsa / 关闭）。块稀疏注意力，长序列提速、短序列自动保持稠密。\n· 稀疏阈值 tau（sparse_tau）：sol-attn 的稀疏阈值，越大越稀疏，官方 1.3。\n· 稀疏保留百分比（sparse_keep）：spark-attn / sla / vsa 每查询块精确保留的关键块比例，官方 20.0。\n· 稀疏起始位置（sparse_start）：开始启用稀疏的采样进度，本模式 0.2（前 20% 采样保持稠密）。\n· 稀疏结束位置（sparse_end）：1.0（稀疏持续到采样末尾）。\n· 稠密块编号（sparse_dense_blocks）：始终保持稠密的 Transformer 块编号（如 0, 1, 47-49），留空 = 无。\n· 最小序列长度（sparse_min_tokens）：序列低于该长度时保持稠密，官方 12288。\n· 额外精确token数（sparse_extra_tokens）：每个查询块额外精确注意的高分 token 数，官方 256（0 = 关闭）。\n· 条件保护 sink（sparse_sink）：exact_kv_and_rows（官方默认：文本 / 音频 / 参考行全部精确注意，保住音轨）。\n· 稀疏日志（sparse_verbose）：已开启，记录每个注意力形状是否启用稀疏（4 套基础工作流 BlockSparseAttention 为开启；角色替换进阶版为关闭）。\n· 注意力头分组（lowvram_heads + 行尾开关 lowvram_on）：按头分组降峰值显存，输出与不启用完全一致；数值 8 来自官方模板（MiniMaxLowVRAMAttention head_chunks），但 4 套基础工作流里该节点被旁路、角色替换进阶版没有该节点 → 开关默认关闭。本模式：开关「已关闭」。\n· FFN 分块数（ff_chunks + 行尾开关 ff_chunks_on）：SwiGLU 前向按 token 分块降峰值显存；数值 8 来自官方模板（MiniMaxChunkFeedForward chunks），官方工作流均未启用 → 默认关闭。本模式：开关「已关闭」。\n· FFN 序列阈值（ff_seq_threshold + 行尾开关 ff_seq_on）：序列超过阈值（1024）才启用 FFN 分块；官方 5 套工作流均未启用（4 套为旁路、角色替换进阶版没有该节点）→ 默认关闭。本模式：开关「已关闭」。\n· 视频偏移（shift_video）/ 音频偏移（shift_audio）：Sigma Shift，本模式 12.0 / 3.0（4 套基础工作流不加 SigmaShift 节点，模型自带 sampling_settings shift 12 / audio_shift 3，与官方一致）。\n【参考与续拍】\n· 参考素材最长边（ref_edge）：参考图 / 参考视频 / 源视频送进模型前先缩到该边长以内（1024；0 = 不限）。\n· 镜头接续方式（continuity）：锚定续拍（把上一镜末段钉进本镜，接缝硬锁定，默认）/ 松锚重织（按松弛度减少钉住的帧，更自由）/ 自然过渡（镜头照常独立生成，拼接时相邻镜头交叉淡化 0.5 秒，视频与音频同步过渡，成片总时长 = 各镜之和 − 0.5 秒 × 过渡处数）。\n· 上下文帧数（context_frames）：接续时从上一镜末尾借多少帧（5 / 22 / 39 / 56，22 帧 ≈ 0.92 秒）。\n· 接缝松弛度（seam_slack）：松锚重织时少钉多少帧（0 = 钉满，1 = 只钉 1 帧）；仅「松锚重织」生效。\n· 缓存目录标签（cache_name）：缓存放 output/xingqi_h3_cache/<标签>_<节点id>/，留空只用节点 id；LoRA 列表与权重已计入缓存键。\n【LoRA 槽位（按从上到下顺序串联加载）】\n· 槽位 1（lora_on_1 / lora_1 / lora_w_1）：启用，模型 pika_h3_flex_fl2va_v1_bf16.safetensors，模型强度 0.75。\n· 槽位 2（lora_on_2 / lora_2 / lora_w_2）：启用，模型 minimax20H3电影质感.K7KT.safetensors，模型强度 0.75。\n· 槽位 3（lora_on_3 / lora_3 / lora_w_3）：关闭（none ×1）。三个槽位互相独立：关掉某个槽位只影响它自己；强度 0 = 不生效，负值可反向。开关位于「LoRA名称 N」行尾。\n【模式】\n· 模式（mode）：5 选 1（text_only 文生视频 / first_frame 图生视频 / first_last 首尾帧视频 / subject_ref 多参视频 / subject_video_rewrite 角色替换）。\n★ v1.6.2 预设规则：切换模式 → 节点全部参数自动重置成该模式对应官方工作流的默认值（4 个模型、3 个 LoRA 槽位与强度、步数 / CFG / 采样器 / 调度器 / 自定义 sigmas、稀疏起始、Sigma Shift、分辨率与比例、开关、默认单镜时长）；切换后你手动改过的参数，在再次切换模式之前保持不变；导入旧工作流时，若参数仍是旧版默认值会自动套用当前模式预设，已手改过的工作流原样保留。\n\n■ 四、织影台面板（节点下方，随「模式」变化）与素材窗口\n· 顶栏：比例（aspect）· 分辨率（resolution）直接选；新镜头 / 复制 / ← / → / 删除 / 导入计划 / 导出计划。\n· 镜头卡：显示镜号、时长、提示词摘要与模式；点击切换当前编辑的镜头。\n· 镜头行：第 N 镜 · 文生视频 / 图生视频 / 首尾帧视频 / 多参视频显示「时长(秒)」（0.2–15 秒，超过 15 自动跳 15；本模式默认 5.0 秒）；角色替换模式改为「完整视频替换」勾选 +「替换区间 [X] 秒 到 [Y] 秒」（勾选完整视频替换或填 0 到 0 = 整段源视频，0 到 5 = 只替换前 5 秒，6 到 10 = 只替换第 6~10 秒，成片时长 = 区间长度）·「种子(继承)」-1 = 继承上方 seed + N − 1 ·「接续上一镜」勾选后顺延上一镜画面继续生成 ·「生成方式」一次性生成整片 / 分段生成（与节点控件 run_mode 同步）。\n· 提示词框：写这一镜的提示词；输入 @ 弹出当前模式已上传的素材（显示标签 + 文件名），↑↓ 选择、Enter / Tab 确认，自动插入 <Picture N> / <Video N> / <Audio N>。\n· 公共参数（折叠栏）：公共提示词（拼在每镜提示词之前）+ 公共参考图 / 公共参考视频（多参视频）/ 公共参考音频 + 参考图上限缩放（match 匹配画布像素量，快；max 2048 短边，最像但慢）。\n· 面板底部：成片规格（宽×高 · 比例 · 24fps 原生帧序列 · 总时长 / 总帧数）与生成方式说明。\n· 实时预览面板（节点最底部）：只显示生成过程——采样每一步的中间画面实时播放（轻量解码器，约 0.1~0.2 秒 / 步、峰值约 130MB 显存），并显示第 x / y 步与进度条；生成结束画面停住，成片只从 images / audio 输出到下游「合并为视频」。\n· 输出接口：images →「合并为视频」(VHS_VideoCombine).images；audio →「合并为视频」.audio；frame_total（总帧数 INT）；report（中文运行报告，接「预览任意」查看）。帧率在「合并为视频」的 frame_rate 设置（建议 24，H3 原生 24fps）；「合并为视频」自带保存输出，不需要再接保存视频节点。\n· 分段生成（run_mode = segment）：点一次运行自动按镜头逐镜排队（每镜一条独立进度条）→ 每镜结束智能显存管理（剩余显存 > 8GB 保留模型直接复用，不足才卸载归还显存）→ 最后一镜完成后自动拼接全部镜头，只有最后一镜把完整成片送进「合并为视频」；已缓存镜头自动复用、未缓存镜头自动补齐。\n【本模式素材窗口】\n· 镜头里「首帧图」「尾帧图」两个 118×118 大窗口：可只传一张（首帧或尾帧），也可两张都传。\n· 上传：点窗口选择文件，或把图片直接拖到窗口上松开（拖拽悬停时窗口绿色高亮）。\n· 首帧图 / 尾帧图已有素材时，可直接把新图片拖到该窗口上松开替换（悬停显示绿色「松开替换」，无需先点 ✕ 删除）；类型不符会提示且原图不变。\n· 提示词里 @ 引用：首帧图 = <Picture 1>，尾帧图 = <Picture 2>（只传尾帧时它是 <Picture 1>）。\n· 上传的图按画布尺寸自动缩放 / 裁切铺满。\n\n■ 五、使用方法（本工作流）\n1. 在节点最下方「模式」确认是 first_last ｜ 首尾帧视频（本工作流已选好，参数自动等于首尾帧视频工作流预设）。\n2. 第 1 镜「首帧图」「尾帧图」上传：本工作流已指向 input/xingqi_h3/test_first.jpg 与 test_last.jpg（也可只传其中一张；已有图时直接把新图拖到对应图上即可替换）。\n3. 提示词里用 <Picture 1> 指首帧图、<Picture 2> 指尾帧图（本工作流提示词已写好）。\n4. 面板顶栏确认比例 / 分辨率（本工作流 16:9 ｜ 864×480），时长默认 5 秒。\n5. 点「运行」，成片输出到下游「合并为视频」节点。本工作流：1 镜 5 秒（120 帧 @24fps），随机种 1103；实测成片 240 帧 / 10.00 秒（把时长改成 10 秒跑通）。\n\n■ 六、要点与常见问题\n· 只传首帧 → 从首帧往后演；只传尾帧 → 朝尾帧收束；两张都传 → 首帧出发、末段贴合尾帧。\n· 参考图比例随意：成片严格按所选比例 / 分辨率输出。\n· 生成结果与预期不符时先看「report」运行报告：LoRA 槽位状态与命中键数、步数说明、接续 / 过渡说明、成片输出文件名都在里面。\n· 进不去节点 / 参数错位：重启 ComfyUI 后浏览器 Ctrl + F5 强制刷新；旧工作流可直接载入，未手改的旧默认参数会自动套用当前模式预设。\n· 完整图文教程（中文教程 / English Tutorial，含各模式实拍截图）：仓库 docs/tutorials/zh/index.html 与 docs/tutorials/en/index.html。"
+      },
+      "color": "#432",
+      "bgcolor": "#653"
+    },
+    {
+      "id": 2,
+      "type": "XingQiHanTu-Director",
+      "pos": [
+        560,
+        40
+      ],
+      "size": [
+        980,
+        3012
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "properties": {
+        "cnr_id": "xingqihantu-director",
+        "ver": "unknown",
+        "ue_properties": {
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {}
+        },
+        "Node name for S&R": "XingQiHanTu-Director"
+      },
+      "inputs": [
+        {
+          "localized_name": "unet_name",
+          "name": "unet_name",
+          "type": "COMBO",
+          "widget": {
+            "name": "unet_name"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "clip_name",
+          "name": "clip_name",
+          "type": "COMBO",
+          "widget": {
+            "name": "clip_name"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "video_vae_name",
+          "name": "video_vae_name",
+          "type": "COMBO",
+          "widget": {
+            "name": "video_vae_name"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "audio_vae_name",
+          "name": "audio_vae_name",
+          "type": "COMBO",
+          "widget": {
+            "name": "audio_vae_name"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "plan",
+          "name": "plan",
+          "type": "STRING",
+          "widget": {
+            "name": "plan"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "resolution",
+          "name": "resolution",
+          "type": "COMBO",
+          "widget": {
+            "name": "resolution"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "aspect",
+          "name": "aspect",
+          "type": "COMBO",
+          "widget": {
+            "name": "aspect"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "seed",
+          "name": "seed",
+          "type": "INT",
+          "widget": {
+            "name": "seed"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "steps",
+          "name": "steps",
+          "type": "INT",
+          "widget": {
+            "name": "steps"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "cfg",
+          "name": "cfg",
+          "type": "FLOAT",
+          "widget": {
+            "name": "cfg"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "sampler",
+          "name": "sampler",
+          "type": "COMBO",
+          "widget": {
+            "name": "sampler"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "scheduler",
+          "name": "scheduler",
+          "type": "COMBO",
+          "widget": {
+            "name": "scheduler"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "custom_sigmas",
+          "name": "custom_sigmas",
+          "type": "STRING",
+          "widget": {
+            "name": "custom_sigmas"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "attention_backend",
+          "name": "attention_backend",
+          "type": "COMBO",
+          "widget": {
+            "name": "attention_backend"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "sparse_attention",
+          "name": "sparse_attention",
+          "type": "COMBO",
+          "widget": {
+            "name": "sparse_attention"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "sparse_tau",
+          "name": "sparse_tau",
+          "type": "FLOAT",
+          "widget": {
+            "name": "sparse_tau"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "sparse_keep",
+          "name": "sparse_keep",
+          "type": "FLOAT",
+          "widget": {
+            "name": "sparse_keep"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "sparse_start",
+          "name": "sparse_start",
+          "type": "FLOAT",
+          "widget": {
+            "name": "sparse_start"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "sparse_end",
+          "name": "sparse_end",
+          "type": "FLOAT",
+          "widget": {
+            "name": "sparse_end"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "sparse_dense_blocks",
+          "name": "sparse_dense_blocks",
+          "type": "STRING",
+          "widget": {
+            "name": "sparse_dense_blocks"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "sparse_min_tokens",
+          "name": "sparse_min_tokens",
+          "type": "INT",
+          "widget": {
+            "name": "sparse_min_tokens"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "sparse_extra_tokens",
+          "name": "sparse_extra_tokens",
+          "type": "INT",
+          "widget": {
+            "name": "sparse_extra_tokens"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "sparse_sink",
+          "name": "sparse_sink",
+          "type": "COMBO",
+          "widget": {
+            "name": "sparse_sink"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "sparse_verbose",
+          "name": "sparse_verbose",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "sparse_verbose"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "lowvram_heads",
+          "name": "lowvram_heads",
+          "type": "INT",
+          "widget": {
+            "name": "lowvram_heads"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "lowvram_on",
+          "name": "lowvram_on",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "lowvram_on"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "ff_chunks",
+          "name": "ff_chunks",
+          "type": "INT",
+          "widget": {
+            "name": "ff_chunks"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "ff_chunks_on",
+          "name": "ff_chunks_on",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "ff_chunks_on"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "ff_seq_threshold",
+          "name": "ff_seq_threshold",
+          "type": "INT",
+          "widget": {
+            "name": "ff_seq_threshold"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "ff_seq_on",
+          "name": "ff_seq_on",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "ff_seq_on"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "shift_video",
+          "name": "shift_video",
+          "type": "FLOAT",
+          "widget": {
+            "name": "shift_video"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "shift_audio",
+          "name": "shift_audio",
+          "type": "FLOAT",
+          "widget": {
+            "name": "shift_audio"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "ref_edge",
+          "name": "ref_edge",
+          "type": "INT",
+          "widget": {
+            "name": "ref_edge"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "continuity",
+          "name": "continuity",
+          "type": "COMBO",
+          "widget": {
+            "name": "continuity"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "context_frames",
+          "name": "context_frames",
+          "type": "COMBO",
+          "widget": {
+            "name": "context_frames"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "seam_slack",
+          "name": "seam_slack",
+          "type": "FLOAT",
+          "widget": {
+            "name": "seam_slack"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "run_mode",
+          "name": "run_mode",
+          "type": "COMBO",
+          "widget": {
+            "name": "run_mode"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "cache_name",
+          "name": "cache_name",
+          "type": "STRING",
+          "widget": {
+            "name": "cache_name"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "lora_on_1",
+          "name": "lora_on_1",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "lora_on_1"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "lora_1",
+          "name": "lora_1",
+          "type": "COMBO",
+          "widget": {
+            "name": "lora_1"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "lora_w_1",
+          "name": "lora_w_1",
+          "type": "FLOAT",
+          "widget": {
+            "name": "lora_w_1"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "lora_on_2",
+          "name": "lora_on_2",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "lora_on_2"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "lora_2",
+          "name": "lora_2",
+          "type": "COMBO",
+          "widget": {
+            "name": "lora_2"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "lora_w_2",
+          "name": "lora_w_2",
+          "type": "FLOAT",
+          "widget": {
+            "name": "lora_w_2"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "lora_on_3",
+          "name": "lora_on_3",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "lora_on_3"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "lora_3",
+          "name": "lora_3",
+          "type": "COMBO",
+          "widget": {
+            "name": "lora_3"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "lora_w_3",
+          "name": "lora_w_3",
+          "type": "FLOAT",
+          "widget": {
+            "name": "lora_w_3"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "mode",
+          "name": "mode",
+          "type": "COMBO",
+          "widget": {
+            "name": "mode"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "images",
+          "name": "images",
+          "type": "IMAGE",
+          "links": [
+            1
+          ]
+        },
+        {
+          "localized_name": "audio",
+          "name": "audio",
+          "type": "AUDIO",
+          "links": [
+            2
+          ]
+        },
+        {
+          "localized_name": "frame_total",
+          "name": "frame_total",
+          "type": "INT",
+          "links": null
+        },
+        {
+          "localized_name": "report",
+          "name": "report",
+          "type": "STRING",
+          "links": [
+            3
+          ]
+        }
+      ],
+      "title": "XingQiHanTu-Director｜首尾帧视频（first_last）",
+      "widgets_values": [
+        "minimax_h3_fl2va_pruned_int8_convrot.safetensors",
+        "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+        "minimax_h3_video_vae_int8_convrot.safetensors",
+        "minimax_h3_audio_vae_fp32.safetensors",
+        "{\"v\": 1, \"title\": \"首尾帧视频：1 镜 5 秒（v1.6.2 预设）\", \"mode\": \"first_last\", \"shared\": {\"prompt\": \"\", \"ref_image_size\": \"match\", \"images\": [], \"videos\": [], \"video_audios\": [], \"audios\": []}, \"segments\": [{\"mode\": \"first_last\", \"seconds\": 5.0, \"prompt\": \"The scene starts from <Picture 1>: the red paper lantern on the wooden porch sways in the wind, the camera slowly pushes toward it; the scene ends at <Picture 2>: the porch lights up warmly at dusk, realistic cinematic footage.\", \"first\": \"xingqi_h3/test_first.jpg\", \"last\": \"xingqi_h3/test_last.jpg\", \"refs\": {\"images\": [], \"videos\": [], \"video_audios\": [], \"audios\": []}, \"source\": {\"file\": \"\", \"start\": 0.0, \"end\": 0.0, \"audio\": \"generate\", \"full\": false}, \"link\": false, \"slack\": null, \"seed\": null, \"note\": \"第 1 镜：首尾帧视频（首帧图 = <Picture 1>，尾帧图 = <Picture 2>）\"}]}",
+        "0.4 ｜ 864×480",
+        "16:9 ｜ 宽屏",
+        1103,
+        "randomize",
+        6,
+        1.0,
+        "lcm",
+        "simple",
+        "1.0, 0.972973, 0.923077, 0.8, 0.571429, 0.333333, 0.0",
+        "comfy kitchen attention",
+        "sol-attn",
+        1.3,
+        20.0,
+        0.2,
+        1.0,
+        "",
+        12288,
+        256,
+        "exact_kv_and_rows",
+        true,
+        8,
+        false,
+        8,
+        false,
+        1024,
+        false,
+        12.0,
+        3.0,
+        1024,
+        "anchor ｜ 锚定续拍（接缝硬锁定）",
+        "22",
+        0,
+        "all ｜ 一次性生成整片（全部镜头）",
+        "wf_first_last",
+        true,
+        "pika_h3_flex_fl2va_v1_bf16.safetensors",
+        0.75,
+        true,
+        "minimax20H3电影质感.K7KT.safetensors",
+        0.75,
+        false,
+        "none",
+        1.0,
+        "first_last ｜ 首尾帧视频",
+        "{\"v\":1,\"title\":\"\",\"mode\":\"text_only\",\"shared\":{\"prompt\":\"\",\"ref_image_size\":\"match\",\"images\":[],\"videos\":[],\"video_audios\":[],\"audios\":[]},\"segments\":[{\"mode\":\"text_only\",\"seconds\":5,\"prompt\":\"\",\"first\":\"\",\"last\":\"\",\"refs\":{\"images\":[],\"videos\":[],\"video_audios\":[],\"audios\":[]},\"source\":{\"file\":\"\",\"start\":0,\"end\":0,\"audio\":\"generate\"},\"link\":true,\"slack\":null,\"seed\":null,\"note\":\"\"}]}",
+        ""
+      ],
+      "widgets_values_named": {
+        "unet_name": "minimax_h3_fl2va_pruned_int8_convrot.safetensors",
+        "clip_name": "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+        "video_vae_name": "minimax_h3_video_vae_int8_convrot.safetensors",
+        "audio_vae_name": "minimax_h3_audio_vae_fp32.safetensors",
+        "plan": "{\"v\": 1, \"title\": \"首尾帧视频：1 镜 5 秒（v1.6.2 预设）\", \"mode\": \"first_last\", \"shared\": {\"prompt\": \"\", \"ref_image_size\": \"match\", \"images\": [], \"videos\": [], \"video_audios\": [], \"audios\": []}, \"segments\": [{\"mode\": \"first_last\", \"seconds\": 5.0, \"prompt\": \"The scene starts from <Picture 1>: the red paper lantern on the wooden porch sways in the wind, the camera slowly pushes toward it; the scene ends at <Picture 2>: the porch lights up warmly at dusk, realistic cinematic footage.\", \"first\": \"xingqi_h3/test_first.jpg\", \"last\": \"xingqi_h3/test_last.jpg\", \"refs\": {\"images\": [], \"videos\": [], \"video_audios\": [], \"audios\": []}, \"source\": {\"file\": \"\", \"start\": 0.0, \"end\": 0.0, \"audio\": \"generate\", \"full\": false}, \"link\": false, \"slack\": null, \"seed\": null, \"note\": \"第 1 镜：首尾帧视频（首帧图 = <Picture 1>，尾帧图 = <Picture 2>）\"}]}",
+        "resolution": "0.4 ｜ 864×480",
+        "aspect": "16:9 ｜ 宽屏",
+        "seed": 1103,
+        "control_after_generate": "randomize",
+        "steps": 6,
+        "cfg": 1.0,
+        "sampler": "lcm",
+        "scheduler": "simple",
+        "custom_sigmas": "1.0, 0.972973, 0.923077, 0.8, 0.571429, 0.333333, 0.0",
+        "attention_backend": "comfy kitchen attention",
+        "sparse_attention": "sol-attn",
+        "sparse_tau": 1.3,
+        "sparse_keep": 20.0,
+        "sparse_start": 0.2,
+        "sparse_end": 1.0,
+        "sparse_dense_blocks": "",
+        "sparse_min_tokens": 12288,
+        "sparse_extra_tokens": 256,
+        "sparse_sink": "exact_kv_and_rows",
+        "sparse_verbose": true,
+        "lowvram_heads": 8,
+        "lowvram_on": false,
+        "ff_chunks": 8,
+        "ff_chunks_on": false,
+        "ff_seq_threshold": 1024,
+        "ff_seq_on": false,
+        "shift_video": 12.0,
+        "shift_audio": 3.0,
+        "ref_edge": 1024,
+        "continuity": "anchor ｜ 锚定续拍（接缝硬锁定）",
+        "context_frames": "22",
+        "seam_slack": 0,
+        "run_mode": "all ｜ 一次性生成整片（全部镜头）",
+        "cache_name": "wf_first_last",
+        "lora_on_1": true,
+        "lora_1": "pika_h3_flex_fl2va_v1_bf16.safetensors",
+        "lora_w_1": 0.75,
+        "lora_on_2": true,
+        "lora_2": "minimax20H3电影质感.K7KT.safetensors",
+        "lora_w_2": 0.75,
+        "lora_on_3": false,
+        "lora_3": "none",
+        "lora_w_3": 1.0,
+        "mode": "first_last ｜ 首尾帧视频",
+        "studio": "{\"v\":1,\"title\":\"\",\"mode\":\"text_only\",\"shared\":{\"prompt\":\"\",\"ref_image_size\":\"match\",\"images\":[],\"videos\":[],\"video_audios\":[],\"audios\":[]},\"segments\":[{\"mode\":\"text_only\",\"seconds\":5,\"prompt\":\"\",\"first\":\"\",\"last\":\"\",\"refs\":{\"images\":[],\"videos\":[],\"video_audios\":[],\"audios\":[]},\"source\":{\"file\":\"\",\"start\":0,\"end\":0,\"audio\":\"generate\"},\"link\":true,\"slack\":null,\"seed\":null,\"note\":\"\"}]}",
+        "xq_preview": ""
+      }
+    },
+    {
+      "id": 3,
+      "type": "VHS_VideoCombine",
+      "pos": [
+        1620,
+        40
+      ],
+      "size": [
+        210,
+        238
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "properties": {
+        "cnr_id": "comfyui-videohelpersuite",
+        "ver": "unknown",
+        "ue_properties": {
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {}
+        },
+        "Node name for S&R": "VHS_VideoCombine"
+      },
+      "inputs": [
+        {
+          "localized_name": "images",
+          "name": "images",
+          "type": "IMAGE",
+          "link": 1
+        },
+        {
+          "localized_name": "frame_rate",
+          "name": "frame_rate",
+          "type": "FLOAT",
+          "widget": {
+            "name": "frame_rate"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "loop_count",
+          "name": "loop_count",
+          "type": "INT",
+          "widget": {
+            "name": "loop_count"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "filename_prefix",
+          "name": "filename_prefix",
+          "type": "STRING",
+          "widget": {
+            "name": "filename_prefix"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "format",
+          "name": "format",
+          "type": "COMBO",
+          "widget": {
+            "name": "format"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "pingpong",
+          "name": "pingpong",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "pingpong"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "save_output",
+          "name": "save_output",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "save_output"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "audio",
+          "name": "audio",
+          "shape": 7,
+          "type": "AUDIO",
+          "link": 2
+        },
+        {
+          "label": "批次管理",
+          "localized_name": "meta_batch",
+          "name": "meta_batch",
+          "shape": 7,
+          "type": "VHS_BatchManager",
+          "link": null
+        },
+        {
+          "localized_name": "vae",
+          "name": "vae",
+          "shape": 7,
+          "type": "VAE",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "label": "文件名",
+          "localized_name": "Filenames",
+          "name": "Filenames",
+          "type": "VHS_FILENAMES",
+          "links": null
+        }
+      ],
+      "widgets_values": {
+        "frame_rate": 24,
+        "loop_count": 0,
+        "filename_prefix": "xq_director/03_first_last",
+        "format": "video/h264-mp4",
+        "pingpong": false,
+        "save_output": true,
+        "videopreview": {
+          "hidden": false,
+          "paused": false,
+          "params": {}
+        }
+      },
+      "widgets_values_named": {
+        "frame_rate": 24,
+        "loop_count": 0,
+        "filename_prefix": "xq_director/03_first_last",
+        "format": "video/h264-mp4",
+        "pingpong": false,
+        "save_output": true,
+        "videopreview": {
+          "hidden": false,
+          "paused": false,
+          "params": {}
+        }
+      }
+    },
+    {
+      "id": 4,
+      "type": "PreviewAny",
+      "pos": [
+        1620,
+        470
+      ],
+      "size": [
+        210,
+        122
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.50.0",
+        "ue_properties": {
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {}
+        },
+        "Node name for S&R": "PreviewAny"
+      },
+      "inputs": [
+        {
+          "localized_name": "源",
+          "name": "source",
+          "type": "*",
+          "link": 3
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "字符串",
+          "name": "STRING",
+          "type": "STRING",
+          "links": null
+        }
+      ],
+      "title": "预览任意（运行报告）",
+      "widgets_values": [],
+      "widgets_values_named": {}
+    }
+  ],
+  "links": [
+    [
+      1,
+      2,
+      0,
+      3,
+      0,
+      "IMAGE"
+    ],
+    [
+      2,
+      2,
+      1,
+      3,
+      7,
+      "AUDIO"
+    ],
+    [
+      3,
+      2,
+      3,
+      4,
+      0,
+      "STRING"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {
+    "ue_links": [],
+    "ds": {
+      "scale": 0.9,
+      "offset": [
+        416,
+        110
+      ]
+    }
+  },
+  "version": 0.4
+}

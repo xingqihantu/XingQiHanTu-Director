@@ -1,0 +1,19 @@
+[project]
+name = "xingqihantu-director"
+version = "1.6.2"
+description = "XingQiHanTu-Director: a plan-driven multi-shot studio for MiniMax H3 in ComfyUI (shot timeline, resolution/aspect/fps presets, one-shot or segment-by-segment generation with automatic stitching, seam continuation, per-shot cache, second-pass polish, shot cards)."
+license = { text = "MIT" }
+requires-python = ">=3.10"
+dependencies = []
+
+[project.urls]
+Repository = "https://github.com/xingqihantu/XingQiHanTu-Director"
+Homepage = "https://github.com/xingqihantu/XingQiHanTu-Director"
+
+[tool.comfy]
+# Replace with the PublisherId shown on your Comfy Registry account before `comfy node publish`.
+PublisherId = "xingqihantu"
+DisplayName = "XingQiHanTu-Director"
+Icon = "https://raw.githubusercontent.com/xingqihantu/XingQiHanTu-Director/main/docs/images/logo.jpg"
+# Optional: restrict what gets packed when publishing.
+includes = ["xq_h3", "web", "docs", "example_workflows", "README.md", "README_ZH.md", "requirements.txt", "LICENSE"]
